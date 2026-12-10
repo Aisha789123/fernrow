@@ -7,7 +7,6 @@ import { createGame, type GameState, seedsEarned } from './core/game';
 import { addSpecialPlant, grow, plant, type Purchase, SPECIAL_FOR_MILESTONE } from './core/garden';
 import { completeDaily, grantWeeklyCan, visibleStreak } from './core/streak';
 import {
-  detectLanguage,
   formatNumber,
   getLanguage,
   type Language,
@@ -107,7 +106,7 @@ function showGarden(root: HTMLElement): void {
 }
 
 function applySettings(): void {
-  setLanguage(save.settings.language ?? detectLanguage(navigator.languages));
+  setLanguage(save.settings.language);
   setSoundEnabled(save.settings.sound);
   applyTheme(currentTheme());
 }

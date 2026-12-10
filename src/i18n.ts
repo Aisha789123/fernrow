@@ -1,15 +1,90 @@
-export type Language = 'nl' | 'en';
+export type Language = 'en' | 'nl';
 
-export const LANGUAGES: readonly Language[] = ['nl', 'en'];
+/** English is the default; Dutch can be chosen in the settings. */
+export const DEFAULT_LANGUAGE: Language = 'en';
+export const LANGUAGES: readonly Language[] = ['en', 'nl'];
 
-const nl = {
+const en = {
+  tagline: 'A calm block puzzle with a garden of your own.',
+  score: 'Score',
+  best: 'Best',
+  seeds: 'Seeds',
+  menu: 'Menu',
+  board: 'Game board; drag a piece from the tray onto the grid',
+  playFree: 'Classic',
+  daily: 'Daily Puzzle',
+  garden: 'My Garden',
+  settings: 'Settings',
+  streakDays: 'Streak: {days} days',
+  streakOneDay: 'Streak: 1 day',
+  wateringCans: 'Watering cans: {cans}',
+  dailyDone: 'Played today',
+  canUsed: 'A watering can kept your streak alive.',
+  gameOver: 'Game over',
+  newBest: 'New best score!',
+  seedsGained: '+{seeds} seeds',
+  playAgain: 'Play again',
+  toMenu: 'Back to menu',
+  resume: 'Keep playing',
+  endGame: 'End game',
+  replant: 'Replant',
+  replantPick: 'Tap the piece you want to replant',
+  cancel: 'Cancel',
+  stuckTitle: 'Nothing fits',
+  stuckText: 'You can still replant one piece.',
+  combo: 'Combo x{combo}',
+  dailyResultTitle: 'Daily Puzzle done',
+  dailyAlreadyPlayed: 'Your result for today is already in. This one was just for fun.',
+  pointsAndLines: '{score} points · {lines} lines',
+  share: 'Share',
+  copied: 'Copied!',
+  shareFailed: 'Could not share',
+  shareHeader: 'Fernrow Daily Puzzle {date}',
+  gardenTitle: 'My Garden',
+  specialPlants: 'Special plants',
+  choosePlant: 'Choose a plant',
+  plantFor: 'Plant for {cost} seeds',
+  growFor: 'Grow for {cost} seeds',
+  inBloom: 'This plant is in bloom',
+  notEnoughSeeds: 'Not enough seeds',
+  emptyPlot: 'Empty plot',
+  stageSeed: 'seed',
+  stageSprout: 'sprout',
+  stageBloom: 'in bloom',
+  plantFern: 'Fern',
+  plantTulip: 'Tulip',
+  plantSunflower: 'Sunflower',
+  plantLavender: 'Lavender',
+  plantTree: 'Little tree',
+  plantGoldenFern: 'Golden fern',
+  plantCherryTree: 'Cherry tree',
+  plantMoonflower: 'Moonflower',
+  plantOldOak: 'Old oak',
+  newSpecialPlant: 'New special plant: {plant}!',
+  close: 'Close',
+  back: 'Back',
+  sound: 'Sound',
+  on: 'On',
+  off: 'Off',
+  theme: 'Theme',
+  themeLight: 'Light',
+  themeDark: 'Dark',
+  themeAuto: 'Automatic',
+  colorblind: 'Colorblind mode',
+  language: 'Language',
+  languageName: 'English',
+};
+
+export type TextKey = keyof typeof en;
+
+const nl: Record<TextKey, string> = {
   tagline: 'Een rustige blokpuzzel met een eigen tuin.',
   score: 'Score',
   best: 'Beste',
   seeds: 'Zaadjes',
   menu: 'Menu',
   board: 'Speelveld met blokjes; sleep een blokje uit de bak naar het raster',
-  playFree: 'Vrij spelen',
+  playFree: 'Klassiek',
   daily: 'Dagpuzzel',
   garden: 'Mijn tuin',
   settings: 'Instellingen',
@@ -73,92 +148,9 @@ const nl = {
   languageName: 'Nederlands',
 };
 
-export type TextKey = keyof typeof nl;
-
-const en: Record<TextKey, string> = {
-  tagline: 'A calm block puzzle with a garden of your own.',
-  score: 'Score',
-  best: 'Best',
-  seeds: 'Seeds',
-  menu: 'Menu',
-  board: 'Game board; drag a piece from the tray onto the grid',
-  playFree: 'Free play',
-  daily: 'Daily puzzle',
-  garden: 'My garden',
-  settings: 'Settings',
-  streakDays: 'Streak: {days} days',
-  streakOneDay: 'Streak: 1 day',
-  wateringCans: 'Watering cans: {cans}',
-  dailyDone: 'Played today',
-  canUsed: 'A watering can kept your streak alive.',
-  gameOver: 'Game over',
-  newBest: 'New best score!',
-  seedsGained: '+{seeds} seeds',
-  playAgain: 'Play again',
-  toMenu: 'Back to menu',
-  resume: 'Keep playing',
-  endGame: 'End game',
-  replant: 'Replant',
-  replantPick: 'Tap the piece you want to replant',
-  cancel: 'Cancel',
-  stuckTitle: 'Nothing fits',
-  stuckText: 'You can still replant one piece.',
-  combo: 'Combo x{combo}',
-  dailyResultTitle: 'Daily puzzle done',
-  dailyAlreadyPlayed: 'Your result for today is already in. This one was just for fun.',
-  pointsAndLines: '{score} points · {lines} lines',
-  share: 'Share',
-  copied: 'Copied!',
-  shareFailed: 'Could not share',
-  shareHeader: 'Fernrow daily {date}',
-  gardenTitle: 'My garden',
-  specialPlants: 'Special plants',
-  choosePlant: 'Choose a plant',
-  plantFor: 'Plant for {cost} seeds',
-  growFor: 'Grow for {cost} seeds',
-  inBloom: 'This plant is in bloom',
-  notEnoughSeeds: 'Not enough seeds',
-  emptyPlot: 'Empty plot',
-  stageSeed: 'seed',
-  stageSprout: 'sprout',
-  stageBloom: 'in bloom',
-  plantFern: 'Fern',
-  plantTulip: 'Tulip',
-  plantSunflower: 'Sunflower',
-  plantLavender: 'Lavender',
-  plantTree: 'Little tree',
-  plantGoldenFern: 'Golden fern',
-  plantCherryTree: 'Cherry tree',
-  plantMoonflower: 'Moonflower',
-  plantOldOak: 'Old oak',
-  newSpecialPlant: 'New special plant: {plant}!',
-  close: 'Close',
-  back: 'Back',
-  sound: 'Sound',
-  on: 'On',
-  off: 'Off',
-  theme: 'Theme',
-  themeLight: 'Light',
-  themeDark: 'Dark',
-  themeAuto: 'Automatic',
-  colorblind: 'Colorblind mode',
-  language: 'Language',
-  languageName: 'English',
-};
-
 const dictionaries: Record<Language, Record<TextKey, string>> = { nl, en };
 
-let current: Language = 'nl';
-
-export function detectLanguage(preferred: readonly string[]): Language {
-  for (const tag of preferred) {
-    const base = tag.toLowerCase().split('-')[0];
-    if (base === 'nl' || base === 'en') {
-      return base;
-    }
-  }
-  return 'en';
-}
+let current: Language = DEFAULT_LANGUAGE;
 
 export function setLanguage(language: Language): void {
   current = language;

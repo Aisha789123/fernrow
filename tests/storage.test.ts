@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSave, parseSave } from '../src/storage';
+import { defaultSave, migrateFromV1, parseSave, readSave } from '../src/storage';
+
+const v1Save = {
+  version: 1,
+  bestScore: 1240,
+  seeds: 37,
+  settings: { sound: false, theme: 'dark', colorblind: true, language: null },
+  streak: { current: 5, best: 8, lastDate: '2026-12-10', cans: 1, lastCanWeek: '2026-W50' },
+  daily: { date: '2026-12-10', score: 1240, lines: 9 },
+  garden: {
+    plots: [
+      { kind: 'tulip', stage: 'sprout' },
+      { kind: 'goldenFern', stage: 'bloom' },
+      ...new Array(10).fill(null),
+    ],
+    extraSpecials: ['oldOak'],
+  },
+};
+
+describe('defaultSave', () => {
+  it('starts new players in English with the light theme', () => {
+    expect(defaultSave().version).toBe(2);
+    expect(defaultSave().settings.language).toBe('en');
+    expect(defaultSave().settings.theme).toBe('light');
+  });
+});
 
 describe('parseSave', () => {
   it('returns defaults when nothing is stored', () => {
@@ -14,22 +39,7 @@ describe('parseSave', () => {
   });
 
   it('reads a valid save', () => {
-    const save = {
-      version: 1,
-      bestScore: 1240,
-      seeds: 37,
-      settings: { sound: false, theme: 'dark', colorblind: true, language: 'en' },
-      streak: { current: 5, best: 8, lastDate: '2026-12-10', cans: 1, lastCanWeek: '2026-W50' },
-      daily: { date: '2026-12-10', score: 1240, lines: 9 },
-      garden: {
-        plots: [
-          { kind: 'tulip', stage: 'sprout' },
-          { kind: 'goldenFern', stage: 'bloom' },
-          ...new Array(10).fill(null),
-        ],
-        extraSpecials: ['oldOak'],
-      },
-    };
+    const save = { ...v1Save, version: 2, settings: { ...v1Save.settings, language: 'nl' } };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
 
@@ -45,14 +55,10 @@ describe('parseSave', () => {
     expect(parsed.seeds).toBe(12);
     expect(parsed.settings).toEqual({
       sound: true,
-      theme: 'auto',
+      theme: 'light',
       colorblind: true,
-      language: null,
+      language: 'en',
     });
-  });
-
-  it('reads older data without a version number', () => {
-    expect(parseSave(JSON.stringify({ bestScore: 300 })).bestScore).toBe(300);
   });
 
   it('repairs a broken streak and daily result', () => {
@@ -88,5 +94,63 @@ describe('parseSave', () => {
     expect(parsed.garden.plots).toHaveLength(12);
     expect(parsed.garden.plots.slice(0, 3)).toEqual([null, null, { kind: 'fern', stage: 'seed' }]);
     expect(parsed.garden.extraSpecials).toEqual(['oldOak']);
+  });
+});
+
+describe('migrateFromV1', () => {
+  it('keeps best score, seeds, streak, watering cans, daily result and garden', () => {
+    const migrated = migrateFromV1(JSON.stringify(v1Save));
+    expect(migrated.version).toBe(2);
+    expect(migrated.bestScore).toBe(1240);
+    expect(migrated.seeds).toBe(37);
+    expect(migrated.streak).toEqual(v1Save.streak);
+    expect(migrated.streak.cans).toBe(1);
+    expect(migrated.daily).toEqual(v1Save.daily);
+    expect(migrated.garden).toEqual(v1Save.garden);
+  });
+
+  it('keeps the settings the player chose', () => {
+    const migrated = migrateFromV1(JSON.stringify(v1Save));
+    expect(migrated.settings.sound).toBe(false);
+    expect(migrated.settings.theme).toBe('dark');
+    expect(migrated.settings.colorblind).toBe(true);
+  });
+
+  it('switches a player who never chose a language to English', () => {
+    expect(migrateFromV1(JSON.stringify(v1Save)).settings.language).toBe('en');
+  });
+
+  it('keeps a language the player did choose', () => {
+    const chose = { ...v1Save, settings: { ...v1Save.settings, language: 'nl' } };
+    expect(migrateFromV1(JSON.stringify(chose)).settings.language).toBe('nl');
+  });
+
+  it('keeps the automatic theme that version 1 used by default', () => {
+    const { sound, colorblind, language } = v1Save.settings;
+    const oldDefault = { ...v1Save, settings: { sound, colorblind, language } };
+    expect(migrateFromV1(JSON.stringify(oldDefault)).settings.theme).toBe('auto');
+  });
+
+  it('starts fresh from broken version 1 data', () => {
+    expect(migrateFromV1('not json')).toEqual(defaultSave());
+  });
+});
+
+describe('readSave', () => {
+  it('prefers the version 2 save', () => {
+    const v2 = JSON.stringify({ ...defaultSave(), bestScore: 99 });
+    expect(readSave(v2, JSON.stringify(v1Save)).bestScore).toBe(99);
+  });
+
+  it('migrates version 1 when there is no version 2 save yet', () => {
+    expect(readSave(null, JSON.stringify(v1Save)).bestScore).toBe(1240);
+  });
+
+  it('migrates version 1 when the version 2 save is broken', () => {
+    expect(readSave('{broken', JSON.stringify(v1Save)).seeds).toBe(37);
+  });
+
+  it('starts fresh when nothing is stored', () => {
+    expect(readSave(null, null)).toEqual(defaultSave());
   });
 });

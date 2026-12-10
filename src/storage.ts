@@ -10,18 +10,19 @@ import {
   STAGES,
 } from './core/garden';
 import { createStreak, type StreakState } from './core/streak';
-import { type Language, LANGUAGES } from './i18n';
+import { DEFAULT_LANGUAGE, type Language, LANGUAGES } from './i18n';
 import type { ThemeSetting } from './theme';
 
-export const STORAGE_KEY = 'fernrow:v1';
-const VERSION = 1;
+export const STORAGE_KEY = 'fernrow:v2';
+/** Version 1 saves are read once, migrated and then left alone as a backup. */
+export const LEGACY_STORAGE_KEY = 'fernrow:v1';
+const VERSION = 2;
 
 export interface Settings {
   readonly sound: boolean;
   readonly theme: ThemeSetting;
   readonly colorblind: boolean;
-  /** `null` follows the browser language. */
-  readonly language: Language | null;
+  readonly language: Language;
 }
 
 export interface SaveData {
@@ -40,7 +41,7 @@ export function defaultSave(): SaveData {
     version: VERSION,
     bestScore: 0,
     seeds: 0,
-    settings: { sound: true, theme: 'auto', colorblind: false, language: null },
+    settings: { sound: true, theme: 'light', colorblind: false, language: DEFAULT_LANGUAGE },
     streak: createStreak(),
     daily: null,
     garden: createGarden(),
@@ -122,25 +123,23 @@ function parseSettings(value: unknown, defaults: Settings): Settings {
     sound: flag(raw.sound, defaults.sound),
     theme: oneOf<ThemeSetting>(raw.theme, ['light', 'dark', 'auto'], defaults.theme),
     colorblind: flag(raw.colorblind, defaults.colorblind),
-    language: oneOf<Language | null>(raw.language, [...LANGUAGES, null], defaults.language),
+    language: oneOf<Language>(raw.language, LANGUAGES, defaults.language),
   };
 }
 
-/**
- * Reads whatever was stored, keeping every field that still makes sense, so broken or older
- * data never stops the game from starting.
- */
-export function parseSave(text: string | null): SaveData {
-  const defaults = defaultSave();
+function parseJson(text: string | null): Unknown | null {
   if (!text) {
-    return defaults;
+    return null;
   }
-  let raw: Unknown;
   try {
-    raw = asObject(JSON.parse(text));
+    return asObject(JSON.parse(text));
   } catch {
-    return defaults;
+    return null;
   }
+}
+
+function fromRaw(raw: Unknown): SaveData {
+  const defaults = defaultSave();
   return {
     version: VERSION,
     bestScore: count(raw.bestScore, defaults.bestScore),
@@ -152,9 +151,47 @@ export function parseSave(text: string | null): SaveData {
   };
 }
 
+/**
+ * Reads whatever was stored, keeping every field that still makes sense, so broken or older
+ * data never stops the game from starting.
+ */
+export function parseSave(text: string | null): SaveData {
+  const raw = parseJson(text);
+  return raw ? fromRaw(raw) : defaultSave();
+}
+
+/**
+ * Version 1 kept the same fields; the only change is that a language of `null` meant "follow the
+ * browser", and version 2 starts everyone who never chose on English.
+ */
+export function migrateFromV1(text: string | null): SaveData {
+  const raw = parseJson(text);
+  if (!raw) {
+    return defaultSave();
+  }
+  const settings = asObject(raw.settings);
+  return fromRaw({
+    ...raw,
+    settings: { theme: 'auto', ...settings, language: settings.language ?? DEFAULT_LANGUAGE },
+  });
+}
+
+/** Picks the version 2 save, or migrates a version 1 save, or starts fresh. */
+export function readSave(current: string | null, legacy: string | null): SaveData {
+  if (parseJson(current)) {
+    return parseSave(current);
+  }
+  return legacy ? migrateFromV1(legacy) : defaultSave();
+}
+
 export function loadSave(): SaveData {
   try {
-    return parseSave(localStorage.getItem(STORAGE_KEY));
+    const save = readSave(
+      localStorage.getItem(STORAGE_KEY),
+      localStorage.getItem(LEGACY_STORAGE_KEY),
+    );
+    writeSave(save);
+    return save;
   } catch {
     return defaultSave();
   }

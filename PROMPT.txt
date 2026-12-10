@@ -1,0 +1,14 @@
+Lees CLAUDE.md en BOUWPLAN-V2.md helemaal. We bouwen Fernrow versie 2.
+
+Werk alle mijlpalen V0 tot en met V14 af, in volgorde, zonder tussendoor te stoppen of mij iets te vragen. Ik slaap, dus maak zelf verstandige keuzes en schrijf ze op in VOORTGANG-V2.md.
+
+Na elke mijlpaal:
+1. npm run lint, npm test en npm run build moeten slagen.
+2. Werk VOORTGANG-V2.md bij.
+3. npm run format, dan een commit met een korte Engelse boodschap, zonder Co-Authored-By of andere tool-vermelding.
+4. git push.
+Ga dan meteen door met de volgende mijlpaal.
+
+Het belangrijkste doel: het spel moet er veel mooier en levendiger uitzien dan nu, en zo leuk zijn dat mensen het meteen willen proberen en elke dag terugkomen. Engels is de standaardtaal, Nederlands is te kiezen.
+
+Als je wordt onderbroken en ik later "ga verder" typ: lees VOORTGANG-V2.md en git status, maak een half afgemaakte mijlpaal eerst af en ga dan door waar je was.

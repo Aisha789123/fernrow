@@ -10,7 +10,7 @@ describe('formatShareText', () => {
 
   it('has an English version', () => {
     expect(formatShareText({ date: '2026-12-11', score: 1240, lines: 9 }, 1, 'en')).toBe(
-      'Fernrow daily 11-12-2026\n🌱 1,240 points · 9 lines\n🔥 Streak: 1 day',
+      'Fernrow Daily Puzzle 11-12-2026\n🌱 1,240 points · 9 lines\n🔥 Streak: 1 day',
     );
   });
 });

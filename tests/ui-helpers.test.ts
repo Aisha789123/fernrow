@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectLanguage, formatNumber, translate } from '../src/i18n';
+import { DEFAULT_LANGUAGE, formatNumber, LANGUAGES, translate } from '../src/i18n';
 import { DARK_THEME, LIGHT_THEME, resolveTheme, shade } from '../src/theme';
 import { computeLayout } from '../src/ui/render';
 
@@ -26,16 +26,17 @@ describe('resolveTheme', () => {
   });
 });
 
-describe('detectLanguage', () => {
-  it('picks the first supported browser language', () => {
-    expect(detectLanguage(['nl-NL', 'en'])).toBe('nl');
-    expect(detectLanguage(['de-DE', 'en-US'])).toBe('en');
-    expect(detectLanguage(['nl-BE'])).toBe('nl');
+describe('languages', () => {
+  it('uses English by default and offers Dutch', () => {
+    expect(DEFAULT_LANGUAGE).toBe('en');
+    expect(LANGUAGES).toEqual(['en', 'nl']);
   });
 
-  it('falls back to English', () => {
-    expect(detectLanguage(['fr'])).toBe('en');
-    expect(detectLanguage([])).toBe('en');
+  it('uses the version 2 names', () => {
+    expect(translate('en', 'playFree')).toBe('Classic');
+    expect(translate('nl', 'playFree')).toBe('Klassiek');
+    expect(translate('en', 'daily')).toBe('Daily Puzzle');
+    expect(translate('en', 'garden')).toBe('My Garden');
   });
 });
 
