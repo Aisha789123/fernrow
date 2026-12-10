@@ -71,3 +71,62 @@ export function createGameScreen(): GameScreen {
     },
   };
 }
+
+export interface PanelButton {
+  readonly label: string;
+  readonly onClick: () => void;
+  readonly primary?: boolean;
+}
+
+export interface PanelContent {
+  readonly title: string;
+  readonly lines?: readonly string[];
+  readonly highlight?: string;
+  readonly buttons: readonly PanelButton[];
+}
+
+export function button(
+  label: string,
+  onClick: () => void,
+  className = 'button',
+): HTMLButtonElement {
+  const element = el('button', { class: className, type: 'button' }, [label]);
+  element.addEventListener('click', onClick);
+  return element;
+}
+
+export function createPanel(content: PanelContent): HTMLElement {
+  const title = el('h2', { class: 'panel-title', id: 'panel-title' }, [content.title]);
+  const children: Node[] = [title];
+  if (content.highlight) {
+    children.push(el('p', { class: 'panel-highlight' }, [content.highlight]));
+  }
+  for (const line of content.lines ?? []) {
+    children.push(el('p', { class: 'panel-line' }, [line]));
+  }
+  const actions = el(
+    'div',
+    { class: 'panel-actions' },
+    content.buttons.map((item) =>
+      button(item.label, item.onClick, item.primary ? 'button button-primary' : 'button'),
+    ),
+  );
+  children.push(actions);
+  return el(
+    'section',
+    { class: 'panel', role: 'dialog', 'aria-labelledby': 'panel-title' },
+    children,
+  );
+}
+
+export function showOverlay(overlay: HTMLElement, content: PanelContent): void {
+  const panel = createPanel(content);
+  overlay.replaceChildren(panel);
+  overlay.hidden = false;
+  panel.querySelector<HTMLButtonElement>('.button-primary, .button')?.focus();
+}
+
+export function hideOverlay(overlay: HTMLElement): void {
+  overlay.hidden = true;
+  overlay.replaceChildren();
+}

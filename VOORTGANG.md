@@ -7,7 +7,7 @@
 - [x] M2 – Willekeur en het potje
 - [x] M3 – Punten, combo's, zaadjes en bloeiknoppen
 - [x] M4 – Tekenen
-- [ ] M5 – Slepen en spelen
+- [x] M5 – Slepen en spelen
 - [ ] M6 – Verplanten en opslaan
 - [ ] M7 – Dagpuzzel en streak
 - [ ] M8 – Tuin
@@ -38,6 +38,10 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 
 `theme.ts` heeft het lichte en donkere thema met de kleuren uit het bouwplan, en `i18n.ts` alle teksten in het Nederlands en Engels. `ui/render.ts` tekent op één canvas het raster, de blokjes (afgeronde hoeken, lichte bovenrand, donkere onderrand), bloeiknoppen, de bak en later ook het slepen en de animaties; het canvas schaalt mee met het scherm (breedte min 32 px, maximaal 480 px) en houdt rekening met `devicePixelRatio`. `ui/screens.ts` maakt de scorebalk met score, beste score, zaadjes en een menuknop. Volgende stap: M5, slepen en neerzetten zodat Vrij spelen speelbaar wordt.
 
+### M5 – Slepen en spelen
+
+`ui/input.ts` regelt slepen met Pointer Events: bij een vinger zweeft het blokje boven de vinger, er is een zachte schaduw op de plek waar het past, en loslaten op een verkeerde plek laat het blokje terugschuiven naar de bak. `ui/gameSession.ts` koppelt potje, tekenen en slepen, met de lijn-animatie (krimpen en vervagen met zwevende blaadjes), het openen van bloeiknoppen en de tekst "Combo x2"; bij `prefers-reduced-motion` blijven de blaadjes weg en zijn de animaties korter. Het scherm "Potje voorbij" toont score, nieuwe beste score en verdiende zaadjes met de knop "Nog een keer". Getest door in headless Chrome een heel potje te laten spelen. Volgende stap: M6, verplanten en opslaan.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -49,6 +53,10 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 - **Eén canvas voor raster en bak (M4):** raster en bak staan op hetzelfde canvas, zodat een gesleept blokje zonder overgang van de bak naar het raster kan worden getekend. Scorebalk en menu's zijn gewone HTML.
 - **Kleurenblind-patronen meteen in de tekencode (M4):** de patronen (stip, streep, kruisje, ring, staande streep, driehoek) zitten al in `render.ts`; de instelling om ze aan te zetten komt in M9.
 - **Regeleinden (M4):** `.gitattributes` zet alle tekstbestanden op LF, passend bij Prettier.
+- **Extra module `ui/gameSession.ts` (M5):** de koppeling tussen potje, canvas en slepen staat in een eigen module, zodat `main.ts` alleen schermen wisselt.
+- **Hoogte boven de vinger (M5):** de onderkant van het blokje zweeft 1 vakje boven de vinger; bij een enkel vakje zit het midden daardoor zo'n 1,5 vakje boven de vinger. Met een muis zit de muis in het midden van het blokje.
+- **Waar een blokje landt (M5):** de linkerbovenhoek van het gesleepte blokje wordt afgerond naar het dichtstbijzijnde vakje.
+- **Vastlopen vóór M6 (M5):** tot verplanten er is, eindigt een vastgelopen potje direct.
 
 ## Open problemen
 
