@@ -5,6 +5,7 @@ import {
   linePoints,
   nextCombo,
   placementPoints,
+  praiseFor,
 } from '../src/core/scoring';
 
 describe('placementPoints', () => {
@@ -93,5 +94,21 @@ describe('endBonusSeeds', () => {
     expect(endBonusSeeds(499)).toBe(0);
     expect(endBonusSeeds(500)).toBe(1);
     expect(endBonusSeeds(1240)).toBe(2);
+  });
+});
+
+describe('praiseFor', () => {
+  it('praises two, three and four or more lines', () => {
+    expect(praiseFor(0, false)).toBeNull();
+    expect(praiseFor(1, false)).toBeNull();
+    expect(praiseFor(2, false)).toBe('nice');
+    expect(praiseFor(3, false)).toBe('great');
+    expect(praiseFor(4, false)).toBe('blooming');
+    expect(praiseFor(6, false)).toBe('blooming');
+  });
+
+  it('puts an empty board above everything', () => {
+    expect(praiseFor(1, true)).toBe('perfect');
+    expect(praiseFor(4, true)).toBe('perfect');
   });
 });

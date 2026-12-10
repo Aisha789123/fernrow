@@ -14,7 +14,7 @@ export function dailySeed(date: string): number {
 }
 
 export function createDailyGame(date: string): GameState {
-  return createGame({ seed: dailySeed(date), pieceLimit: DAILY_PIECE_LIMIT });
+  return createGame({ seed: dailySeed(date), pieceLimit: DAILY_PIECE_LIMIT, smartDealing: false });
 }
 
 /** Only the first finished daily puzzle of a day counts; later games are just for fun. */

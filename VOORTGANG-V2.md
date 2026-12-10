@@ -4,7 +4,7 @@
 
 - [x] V0 – Engels als standaard en voorbereiding
 - [x] V1 – Nieuwe look
-- [ ] V2 – Voelt fijn bij elke zet
+- [x] V2 – Voelt fijn bij elke zet
 - [ ] V3 – Speciale tegels (logica)
 - [ ] V4 – Levels: de motor
 - [ ] V5 – Levels: 60 levels in 3 tuinen
@@ -28,6 +28,10 @@ Het spel staat nu standaard in het Engels; Nederlands is te kiezen, en wie nooit
 
 Het spel heeft een nieuwe, warme look: een zachte lucht-verloop (overdag lichtblauw naar crème, 's avonds diepblauw naar paars) met getekende heuvels en langzaam vallende bloemblaadjes. Het raster staat in een houten plantenbak met nerf, de lege vakjes zijn aarde met een lichte binnenschaduw, en de blokjes glanzen (lichte bovenkant, donkere onderrand, glansvlekje, zacht randje). De bovenbalk heeft zelfgetekende SVG-iconen in ronde pillen, knoppen hebben diepte en zakken in bij aantikken, en het lettertype Nunito wordt lokaal meegeleverd. Volgende stap: V2, zodat elke zet fijn voelt.
 
+### V2 – Voelt fijn bij elke zet
+
+Elke zet heeft nu beweging: blokjes ploffen neer (indrukken en terugveren), een gewiste lijn krijgt een witte veeg, de vakjes springen weg als blaadjes en bloemblaadjes, en er zweeft een "+80" omhoog. Grote zetten krijgen een lof-woord (Nice!, Great!, Blooming!, Perfect Garden!), een leeg bord geeft +500 punten, confetti en een fanfare, en bij 3+ lijnen schudt het bord (niet bij reduced motion) en trilt de telefoon als dat kan. Er is een combo-meter boven de plantenbak, nieuwe blokjes springen met een pop in de bak, en het eindscherm toont hoe dichtbij je beste score was met een balkje. `core/dealer.ts` geeft op een voller bord vaker blokjes die passen of een lijn afmaken, en garandeert dat er minstens één past als dat kan (met tests). Volgende stap: V3, speciale tegels.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -39,6 +43,11 @@ Het spel heeft een nieuwe, warme look: een zachte lucht-verloop (overdag lichtbl
 - **Sprites in plaats van tekenen per frame (V1):** de houten bak, de aarde en elk blokje worden één keer getekend en daarna als plaatje gekopieerd (`ui/sprites.ts`). Glans en verlopen kosten dan per frame niets, en dat is nodig voor 60 beelden per seconde op een telefoon.
 - **Geen CSS-schaduw op het canvas (V1):** een `drop-shadow`-filter op een canvas dat elk frame verandert is duur op telefoons, dus de bak heeft alleen een donkere rand.
 - **Zelfde blokkleuren in beide thema's (V1):** de zes nieuwe kleuren zijn goed zichtbaar op zowel de aarde overdag als 's avonds.
+
+- **Combo-meter boven het raster (V2):** het plan noemt "naast het raster", maar op een telefoon is de breedte al helemaal gebruikt. De meter staat daarom als smalle balk boven de plantenbak en vervaagt als de combo bijna wegvalt.
+- **Slimme verdeler niet in de dagpuzzel (V2):** de dagpuzzel moet voor iedereen dezelfde blokjes geven. De slimme verdeler kijkt naar het bord van de speler, dus de dagpuzzel gebruikt de gewone verdeling.
+- **"So close!" (V2):** wie binnen 25% van de beste score eindigt, ziet "So close! Only N points to your best"; verder weg staat er "N points to your best". Het balkje staat er altijd als er al een beste score is.
+- **Effecten zonder afval (V2):** deeltjes rekenen hun positie uit vanaf hun starttijd; per frame worden geen nieuwe objecten gemaakt.
 
 ## Open problemen
 

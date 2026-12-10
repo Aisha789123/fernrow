@@ -599,3 +599,93 @@ button {
   display: inline-flex;
   flex: 0 0 auto;
 }
+
+/* Combo meter above the planter: fills with each combo step, fades when the combo is at risk. */
+.combo-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: var(--content-width);
+  margin-bottom: 10px;
+  padding: 0 6px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  opacity: var(--combo-fade, 0.45);
+  transition: opacity 200ms ease-out;
+}
+
+.combo-label {
+  min-width: 72px;
+}
+
+.combo-track {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.combo-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6cc86a, #f9c846, #f79a4d, #f27ba5);
+  transform: scaleX(var(--combo-fill, 0));
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.combo-active .combo-label {
+  color: var(--accent-dark);
+}
+
+[data-theme='dark'] .combo-active .combo-label {
+  color: #f9c846;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combo-fill,
+  .combo-meter {
+    transition: none;
+  }
+}
+
+.button-big {
+  min-height: 60px;
+  font-size: 1.3rem;
+}
+
+.progress {
+  position: relative;
+  height: 12px;
+  margin: 6px 8px 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--empty-cell);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #6cc86a, #f9c846);
+  transform: scaleX(var(--progress, 0));
+  transform-origin: left;
+  animation: progress-grow 700ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes progress-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-fill {
+    animation: none;
+  }
+}

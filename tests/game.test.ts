@@ -241,8 +241,11 @@ describe('trayPieces', () => {
   });
 });
 
+/** One full-but-one row, plus a lone block in the corner so clearing the row is not a perfect clear. */
 function rowAlmostFull(row: number, openCol: number): Board {
-  return createBoard().map((_, i) => (Math.floor(i / 8) === row && i % 8 !== openCol ? 1 : 0));
+  return createBoard().map((_, i) =>
+    (Math.floor(i / 8) === row && i % 8 !== openCol) || i === 63 ? 1 : 0,
+  );
 }
 
 const singleTray = [
@@ -274,7 +277,7 @@ describe('scoring in a game', () => {
 
   it('gives 301 points for a row and a column at once', () => {
     const board = createBoard().map((_, i) =>
-      (Math.floor(i / 8) === 0 || i % 8 === 0) && i !== 0 ? 1 : 0,
+      ((Math.floor(i / 8) === 0 || i % 8 === 0) && i !== 0) || i === 63 ? 1 : 0,
     );
     const game = gameWith({ board, tray: singleTray, buds: [] });
     const next = placeFromTray(game, 0, 0, 0);
@@ -294,8 +297,24 @@ describe('scoring in a game', () => {
     expect(game.combo).toBe(2);
     game = { ...game, tray: singleTray };
     game = placeFromTray(game, 0, 6, 6);
-    game = placeFromTray(game, 1, 7, 7);
+    game = placeFromTray(game, 1, 7, 5);
     expect(game.combo).toBe(0);
+  });
+});
+
+describe('perfect clear', () => {
+  it('gives 500 extra points when the whole board is empty after a clear', () => {
+    const board = createBoard().map((_, i) => (Math.floor(i / 8) === 4 && i % 8 !== 2 ? 1 : 0));
+    const game = gameWith({ board, tray: singleTray, buds: [] });
+    const next = placeFromTray(game, 0, 4, 2);
+    expect(next.lastMove?.perfectClear).toBe(true);
+    expect(next.score).toBe(1 + 80 + 500);
+    expect(next.lastMove?.linePoints).toBe(580);
+  });
+
+  it('does not count a move without a clear on an empty board', () => {
+    const next = placeFromTray(gameWith({ tray: singleTray, buds: [] }), 0, 0, 0);
+    expect(next.lastMove?.perfectClear).toBe(false);
   });
 });
 

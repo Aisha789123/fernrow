@@ -27,6 +27,8 @@ export interface GameScreen {
   readonly replantButton: HTMLButtonElement;
   readonly hint: HTMLElement;
   setStats(stats: { score: number; best: number; seeds: number }): void;
+  /** Fills the combo meter; it fades as the moves without a clear add up. */
+  setCombo(combo: number, movesWithoutClear: number): void;
 }
 
 export function iconElement(name: IconName): HTMLElement {
@@ -56,6 +58,12 @@ export function createGameScreen(): GameScreen {
   });
   menuButton.innerHTML = ICONS.menu;
 
+  const comboLabel = el('span', { class: 'combo-label' }, [t('comboLabel')]);
+  const comboFill = el('span', { class: 'combo-fill' });
+  const comboMeter = el('div', { class: 'combo-meter', 'aria-live': 'polite' }, [
+    comboLabel,
+    el('span', { class: 'combo-track' }, [comboFill]),
+  ]);
   const canvas = el('canvas', { class: 'board-canvas', role: 'img', 'aria-label': t('board') });
   const boardArea = el('div', { class: 'board-area' }, [canvas]);
   const overlay = el('div', { class: 'overlay', hidden: '' });
@@ -65,6 +73,7 @@ export function createGameScreen(): GameScreen {
   const hint = el('p', { class: 'hint', 'aria-live': 'polite' });
   const root = el('main', { class: 'screen game-screen' }, [
     el('header', { class: 'hud' }, [score.element, best.element, seeds.element, menuButton]),
+    comboMeter,
     boardArea,
     el('div', { class: 'game-actions' }, [replantButton, hint]),
     overlay,
@@ -78,6 +87,16 @@ export function createGameScreen(): GameScreen {
     overlay,
     replantButton,
     hint,
+    setCombo(combo, movesWithoutClear) {
+      const active = combo >= 1;
+      comboMeter.classList.toggle('combo-active', active);
+      comboMeter.style.setProperty('--combo-fill', String(Math.min(combo, 7) / 7));
+      comboMeter.style.setProperty(
+        '--combo-fade',
+        String(active ? 1 - movesWithoutClear * 0.25 : 0.45),
+      );
+      comboLabel.textContent = combo >= 2 ? t('combo', { combo }) : t('comboLabel');
+    },
     setStats(stats) {
       score.value.textContent = formatNumber(stats.score);
       best.value.textContent = formatNumber(stats.best);
@@ -90,12 +109,15 @@ export interface PanelButton {
   readonly label: string;
   readonly onClick: (button: HTMLButtonElement) => void;
   readonly primary?: boolean;
+  readonly big?: boolean;
 }
 
 export interface PanelContent {
   readonly title: string;
   readonly lines?: readonly string[];
   readonly highlight?: string;
+  /** Extra content shown under the lines, such as a progress bar. */
+  readonly extra?: Node;
   readonly buttons: readonly PanelButton[];
 }
 
@@ -118,11 +140,20 @@ export function createPanel(content: PanelContent): HTMLElement {
   for (const line of content.lines ?? []) {
     children.push(el('p', { class: 'panel-line' }, [line]));
   }
+  if (content.extra) {
+    children.push(content.extra);
+  }
   const actions = el(
     'div',
     { class: 'panel-actions' },
     content.buttons.map((item) =>
-      button(item.label, item.onClick, item.primary ? 'button button-primary' : 'button'),
+      button(
+        item.label,
+        item.onClick,
+        ['button', item.primary ? 'button-primary' : '', item.big ? 'button-big' : '']
+          .filter(Boolean)
+          .join(' '),
+      ),
     ),
   );
   children.push(actions);
@@ -232,4 +263,23 @@ export function createSettingsScreen(rows: readonly SettingRow[], back: () => vo
     ]),
     el('div', { class: 'settings-list' }, rows.map(settingGroup)),
   ]);
+}
+
+/** A bar that shows how far a score got toward a target. */
+export function progressBar(value: number, target: number, label: string): HTMLElement {
+  const share = target > 0 ? Math.min(1, value / target) : 1;
+  const fill = el('span', { class: 'progress-fill' });
+  fill.style.setProperty('--progress', String(share));
+  return el(
+    'div',
+    {
+      class: 'progress',
+      role: 'progressbar',
+      'aria-label': label,
+      'aria-valuemin': '0',
+      'aria-valuemax': String(target),
+      'aria-valuenow': String(Math.min(value, target)),
+    },
+    [fill],
+  );
 }

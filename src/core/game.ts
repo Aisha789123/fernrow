@@ -11,12 +11,14 @@ import {
   type Lines,
   place,
 } from './board';
-import { COLOR_COUNT, getPiece, type Piece, PIECES } from './pieces';
-import { createRng, pickWeighted, randomInt, type Rng } from './rng';
+import { dealPieces } from './dealer';
+import { COLOR_COUNT, getPiece, type Piece } from './pieces';
+import { createRng, randomInt, type Rng } from './rng';
 import {
   endBonusSeeds,
   linePoints,
   nextCombo,
+  PERFECT_CLEAR_BONUS,
   placementPoints,
   SEEDS_PER_BLOOM,
   SEEDS_PER_LINE,
@@ -43,8 +45,13 @@ export interface MoveSummary {
   readonly clearedCells: readonly number[];
   readonly bloomedBuds: readonly number[];
   readonly points: number;
+  /** The part of `points` that came from cleared lines, shown floating over the board. */
+  readonly linePoints: number;
+  readonly perfectClear: boolean;
   readonly seedsGained: number;
   readonly combo: number;
+  /** A fresh set of three pieces was dealt after this move. */
+  readonly newTray: boolean;
 }
 
 export interface GameState {
@@ -63,6 +70,8 @@ export interface GameState {
   readonly piecesPlaced: number;
   /** The game ends after this many pieces; `null` means no limit. */
   readonly pieceLimit: number | null;
+  /** Lean the dealt pieces toward ones that fit; off for the daily puzzle, which must be equal. */
+  readonly smartDealing: boolean;
   readonly rngState: number;
   readonly status: GameStatus;
   readonly lastMove: MoveSummary | null;
@@ -71,17 +80,14 @@ export interface GameState {
 export interface GameOptions {
   readonly seed: number;
   readonly pieceLimit?: number | null;
+  readonly smartDealing?: boolean;
 }
 
-function dealPiece(rng: Rng): TrayPiece {
-  return {
-    pieceId: pickWeighted(rng, PIECES).id,
+function deal(rng: Rng, board: Board, count: number, smart: boolean): TrayPiece[] {
+  return dealPieces(rng, board, count, smart).map((piece) => ({
+    pieceId: piece.id,
     colorIndex: randomInt(rng, COLOR_COUNT),
-  };
-}
-
-function dealTray(rng: Rng): TrayPiece[] {
-  return Array.from({ length: TRAY_SIZE }, () => dealPiece(rng));
+  }));
 }
 
 /** Rolled once every time a new tray is dealt. */
@@ -113,10 +119,14 @@ function withStatus(state: GameState): GameState {
   return { ...state, status: state.replantUsed ? 'over' : 'stuck' };
 }
 
-export function createGame({ seed, pieceLimit = null }: GameOptions): GameState {
+export function createGame({
+  seed,
+  pieceLimit = null,
+  smartDealing = true,
+}: GameOptions): GameState {
   const rng = createRng(seed);
   const board = createBoard();
-  const tray = dealTray(rng);
+  const tray = deal(rng, board, TRAY_SIZE, smartDealing);
   const buds = maybeAddBud(rng, board, []);
   return withStatus({
     board,
@@ -130,6 +140,7 @@ export function createGame({ seed, pieceLimit = null }: GameOptions): GameState 
     replantUsed: false,
     piecesPlaced: 0,
     pieceLimit,
+    smartDealing,
     rngState: rng.state,
     status: 'playing',
     lastMove: null,
@@ -163,16 +174,20 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
   const board = clearLines(placed, lines);
 
   const combo = nextCombo(state, lineTotal);
-  const points =
-    placementPoints(piece.cells.length) + linePoints(clearedCells.length, lineTotal, combo.combo);
+  const perfectClear = lineTotal > 0 && board.every((value) => value === 0);
+  const clearPoints =
+    linePoints(clearedCells.length, lineTotal, combo.combo) +
+    (perfectClear ? PERFECT_CLEAR_BONUS : 0);
+  const points = placementPoints(piece.cells.length) + clearPoints;
   const bloomedBuds = state.buds.filter((cell) => clearedCells.includes(cell));
   let buds = state.buds.filter((cell) => !clearedCells.includes(cell));
   const seedsGained = lineTotal * SEEDS_PER_LINE + bloomedBuds.length * SEEDS_PER_BLOOM;
 
   const rng = createRng(state.rngState);
   let tray = state.tray.map((current, i) => (i === slot ? null : current));
-  if (tray.every((current) => current === null)) {
-    tray = dealTray(rng);
+  const newTray = tray.every((current) => current === null);
+  if (newTray) {
+    tray = deal(rng, board, TRAY_SIZE, state.smartDealing);
     buds = maybeAddBud(rng, board, buds);
   }
 
@@ -194,8 +209,11 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
       clearedCells,
       bloomedBuds,
       points,
+      linePoints: clearPoints,
+      perfectClear,
       seedsGained,
       combo: combo.combo,
+      newTray,
     },
   });
 }
@@ -206,7 +224,8 @@ export function replant(state: GameState, slot: number): GameState {
     return state;
   }
   const rng = createRng(state.rngState);
-  const tray = state.tray.map((current, i) => (i === slot ? dealPiece(rng) : current));
+  const [fresh] = deal(rng, state.board, 1, state.smartDealing);
+  const tray = state.tray.map((current, i) => (i === slot ? (fresh ?? current) : current));
   return withStatus({ ...state, tray, replantUsed: true, rngState: rng.state, lastMove: null });
 }
 

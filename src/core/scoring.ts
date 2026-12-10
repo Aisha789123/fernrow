@@ -3,6 +3,7 @@ export const MOVES_BEFORE_COMBO_RESET = 3;
 export const SEEDS_PER_LINE = 1;
 export const SEEDS_PER_BLOOM = 2;
 export const POINTS_PER_BONUS_SEED = 500;
+export const PERFECT_CLEAR_BONUS = 500;
 
 export interface ComboState {
   readonly combo: number;
@@ -38,4 +39,20 @@ export function nextCombo(state: ComboState, linesCleared: number): ComboState {
 
 export function endBonusSeeds(score: number): number {
   return Math.floor(score / POINTS_PER_BONUS_SEED);
+}
+
+export type Praise = 'nice' | 'great' | 'blooming' | 'perfect';
+
+/** The word shown after a big move: 2 lines, 3 lines, 4 or more, or an empty board. */
+export function praiseFor(lines: number, perfectClear: boolean): Praise | null {
+  if (perfectClear) {
+    return 'perfect';
+  }
+  if (lines >= 4) {
+    return 'blooming';
+  }
+  if (lines === 3) {
+    return 'great';
+  }
+  return lines === 2 ? 'nice' : null;
 }

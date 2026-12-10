@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { playComboChime, playLineChime, playPlop, setSoundEnabled } from './audio';
+import { playComboChime, playFanfare, playLineChime, playPlop, setSoundEnabled } from './audio';
 import { lineCount } from './core/board';
 import { createDailyGame, dailyResultFrom, isFirstResultOfDay } from './core/daily';
 import { toLocalDateString } from './core/dates';
@@ -25,6 +25,7 @@ import {
   createStartScreen,
   type GameScreen,
   hideOverlay,
+  progressBar,
   showOverlay,
 } from './ui/screens';
 import { createGardenScreen, plantName } from './ui/gardenView';
@@ -170,6 +171,9 @@ function playMoveSounds(state: GameState): void {
     return;
   }
   playPlop();
+  if (move.perfectClear) {
+    playFanfare();
+  }
   const lines = lineCount(move.lines);
   if (lines > 0) {
     playLineChime(lines);
@@ -189,6 +193,11 @@ function startGame(root: HTMLElement, mode: GameMode): void {
     appearance: () => ({ theme: currentTheme(), patterns: save.settings.colorblind }),
     reducedMotion: () => reducedMotionQuery.matches,
     onMove: playMoveSounds,
+    vibrate: (pattern) => {
+      if (typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern);
+      }
+    },
     onOver: (state) => finishGame(root, screen, mode, state),
   });
   session = current;
@@ -217,19 +226,32 @@ function showGameMenu(screen: GameScreen, current: GameSession): void {
 }
 
 function finishGame(root: HTMLElement, screen: GameScreen, mode: GameMode, state: GameState) {
-  const isNewBest = state.score > save.bestScore && state.score > 0;
+  const previousBest = save.bestScore;
+  const isNewBest = state.score > previousBest && state.score > 0;
   const earned = seedsEarned(state);
   updateSave({ bestScore: Math.max(save.bestScore, state.score), seeds: save.seeds + earned });
   const seedsLine = t('seedsGained', { seeds: earned });
   const toMenu = { label: t('toMenu'), onClick: () => showStart(root) };
 
   if (mode.kind === 'free') {
+    const missing = previousBest - state.score;
+    const bestLine = isNewBest
+      ? t('newBest')
+      : missing > 0 && missing <= previousBest * 0.25
+        ? t('soClose', { points: formatNumber(missing) })
+        : missing > 0
+          ? t('toYourBest', { points: formatNumber(missing) })
+          : null;
     showOverlay(screen.overlay, {
       title: t('gameOver'),
       highlight: formatNumber(state.score),
-      lines: [...(isNewBest ? [t('newBest')] : []), seedsLine],
+      lines: [...(bestLine ? [bestLine] : []), seedsLine],
+      extra:
+        !isNewBest && previousBest > 0
+          ? progressBar(state.score, previousBest, t('best'))
+          : undefined,
       buttons: [
-        { label: t('playAgain'), primary: true, onClick: () => startGame(root, mode) },
+        { label: t('playAgain'), primary: true, big: true, onClick: () => startGame(root, mode) },
         toMenu,
       ],
     });

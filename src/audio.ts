@@ -90,3 +90,14 @@ export function playComboChime(combo: number): void {
   bell(ctx, base, 0.22, 0.1);
   bell(ctx, base * 1.25, 0.3, 0.08);
 }
+
+/** A short rising arpeggio for an empty board. */
+export function playFanfare(): void {
+  const ctx = audio();
+  if (!ctx) {
+    return;
+  }
+  [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((note, i) =>
+    bell(ctx, note, 0.3 + i * 0.09, 0.1),
+  );
+}

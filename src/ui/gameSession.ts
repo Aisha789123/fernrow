@@ -1,7 +1,8 @@
-import { canPlace } from '../core/board';
+import { canPlace, lineCount } from '../core/board';
 import { endGame, type GameState, placeFromTray, replant } from '../core/game';
 import { getPiece } from '../core/pieces';
-import { t } from '../i18n';
+import { type Praise, praiseFor } from '../core/scoring';
+import { formatNumber, t, type TextKey } from '../i18n';
 import type { Theme } from '../theme';
 import { DragController } from './input';
 import { GameRenderer } from './render';
@@ -20,8 +21,16 @@ export interface SessionOptions {
   readonly appearance: () => Appearance;
   readonly reducedMotion: () => boolean;
   readonly onMove?: (state: GameState) => void;
+  readonly vibrate?: (pattern: number | number[]) => void;
   readonly onOver: (state: GameState) => void;
 }
+
+const PRAISE_TEXT: Record<Praise, TextKey> = {
+  nice: 'praiseNice',
+  great: 'praiseGreat',
+  blooming: 'praiseBlooming',
+  perfect: 'praisePerfect',
+};
 
 /** Leaves time for the last clear animation before the result appears. */
 const GAME_OVER_DELAY = 650;
@@ -54,6 +63,7 @@ export class GameSession {
     this.resize();
     this.updateStats();
     this.updateControls();
+    this.renderer.popTray(performance.now());
   }
 
   destroy(): void {
@@ -95,7 +105,7 @@ export class GameSession {
       },
       now,
     );
-    if (this.renderer.hasEffects() || this.drag.isBusy()) {
+    if (this.renderer.hasEffects(now) || this.drag.isBusy()) {
       this.requestRender();
     }
   }
@@ -121,15 +131,26 @@ export class GameSession {
     const clearedColors = move.clearedCells.map((index) =>
       move.placedCells.includes(index) ? trayPiece.colorIndex + 1 : (previous.board[index] ?? 0),
     );
-    const comboText =
-      move.clearedCells.length > 0 && move.combo >= 2 ? t('combo', { combo: move.combo }) : null;
-    this.renderer.addMoveEffects(
+    const lines = lineCount(move.lines);
+    const praise = praiseFor(lines, move.perfectClear);
+    const now = performance.now();
+    this.renderer.addMove({
       move,
-      clearedColors,
-      comboText,
-      performance.now(),
-      this.options.reducedMotion(),
-    );
+      clearedColorValues: clearedColors,
+      placedColorIndex: trayPiece.colorIndex,
+      pointsText: move.linePoints > 0 ? `+${formatNumber(move.linePoints)}` : null,
+      praise: praise ? t(PRAISE_TEXT[praise]) : null,
+      comboText: lines > 0 && move.combo >= 2 ? t('combo', { combo: move.combo }) : null,
+      shake: lines >= 3 || move.perfectClear,
+      now,
+      reducedMotion: this.options.reducedMotion(),
+    });
+    if (move.newTray) {
+      this.renderer.popTray(now + 200);
+    }
+    if (lines >= 2 || move.perfectClear) {
+      this.options.vibrate?.(move.perfectClear || lines >= 3 ? [30, 40, 50] : 25);
+    }
 
     this.state = next;
     this.updateStats();
@@ -220,6 +241,7 @@ export class GameSession {
   }
 
   private updateStats(): void {
+    this.screen.setCombo(this.state.combo, this.state.movesWithoutClear);
     this.screen.setStats({
       score: this.state.score,
       best: Math.max(this.options.bestScore, this.state.score),
