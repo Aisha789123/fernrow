@@ -11,7 +11,7 @@
 - [x] M6 – Verplanten en opslaan
 - [x] M7 – Dagpuzzel en streak
 - [x] M8 – Tuin
-- [ ] M9 – Geluid, instellingen en toegankelijkheid
+- [x] M9 – Geluid, instellingen en toegankelijkheid
 - [ ] M10 – Website als app (PWA)
 - [ ] M11 – Capacitor voor Android en iPhone
 - [ ] M12 – Afronden
@@ -54,6 +54,10 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 
 `core/garden.ts` heeft 12 plekjes, vijf gewone planten, de groeistappen zaadje (5), kiempje (10) en in bloei (20), en de vier bijzondere planten die bij streak-mijlpalen meteen in bloei komen; dat staat in tests, net als het opslaan en repareren van de tuin in `storage.ts`. `ui/gardenView.ts` tekent alle planten zelf op een canvas, in licht en donker thema, en legt over elk plekje een onzichtbare knop met een `aria-label`, zodat planten en laten groeien ook met toetsenbord en schermlezer werkt. Haal je in de dagpuzzel een mijlpaal, dan komt de bijzondere plant in je tuin en meldt het uitslagscherm dat. Volgende stap: M9, geluid, instellingen en toegankelijkheid.
 
+### M9 – Geluid, instellingen en toegankelijkheid
+
+`audio.ts` maakt alle geluiden zelf met de Web Audio API: een zachte "plop" bij neerzetten, belletjes bij een lijn (meer tonen bij meer lijnen) en een hoger belletje bij een combo. Het instellingenscherm (via de knop rechtsboven op het startscherm) heeft geluid aan/uit, licht/donker/automatisch, kleurenblind-stand en taal; wijzigingen gelden meteen en worden bewaard, en het automatische thema volgt een wissel van het systeem ook tijdens het spelen. Alle knoppen zijn minstens 44 bij 44 pixels (in de browser nagemeten), de icoonknoppen hebben een `aria-label` en het speelveld heeft een beschrijving voor schermlezers. Volgende stap: M10, de website als app (PWA).
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -79,6 +83,8 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 - **Bijzondere planten (M8):** elke bijzondere plant komt maar één keer, ook als je streak later opnieuw 7 dagen haalt. Is de tuin vol, dan komt hij in de rij "Bijzondere planten" onder de tuin.
 - **Plekjes als knoppen (M8):** de tuin is één canvas met daaroverheen 12 gewone knoppen. Zo hoeft er geen klik-rekenwerk te gebeuren en is elk plekje met toetsenbord en schermlezer te bereiken.
 - **Kleur `soil` in het thema (M8):** beide thema's hebben een extra kleur voor de plantenbakjes.
+- **Instellingenknop (M9):** de instellingen zitten achter een icoonknop rechtsboven op het startscherm, zodat de drie hoofdknoppen uit het bouwplan blijven zoals ze zijn.
+- **Geluid pas na een tik (M9):** browsers staan geluid pas toe na een aanraking of klik; de AudioContext wordt daarom gemaakt bij het eerste geluid, en dat komt altijd na een zet.
 
 ## Open problemen
 

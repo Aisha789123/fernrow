@@ -1,14 +1,27 @@
+import { playComboChime, playLineChime, playPlop, setSoundEnabled } from './audio';
+import { lineCount } from './core/board';
 import { createDailyGame, dailyResultFrom, isFirstResultOfDay } from './core/daily';
 import { toLocalDateString } from './core/dates';
 import { createGame, type GameState, seedsEarned } from './core/game';
 import { addSpecialPlant, grow, plant, type Purchase, SPECIAL_FOR_MILESTONE } from './core/garden';
 import { completeDaily, grantWeeklyCan, visibleStreak } from './core/streak';
-import { detectLanguage, formatNumber, getLanguage, setLanguage, streakText, t } from './i18n';
-import { loadSave, type SaveData, writeSave } from './storage';
-import { applyTheme, resolveTheme, type Theme } from './theme';
+import {
+  detectLanguage,
+  formatNumber,
+  getLanguage,
+  type Language,
+  LANGUAGES,
+  setLanguage,
+  streakText,
+  t,
+  translate,
+} from './i18n';
+import { loadSave, type SaveData, type Settings, writeSave } from './storage';
+import { applyTheme, resolveTheme, type Theme, type ThemeSetting } from './theme';
 import { GameSession } from './ui/gameSession';
 import {
   createGameScreen,
+  createSettingsScreen,
   createStartScreen,
   type GameScreen,
   hideOverlay,
@@ -24,6 +37,8 @@ const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 let save: SaveData = loadSave();
 let session: GameSession | null = null;
+/** Redraws the canvas of the current screen, for example when the system theme changes. */
+let redraw: () => void = () => undefined;
 
 function updateSave(change: Partial<SaveData>): void {
   save = { ...save, ...change };
@@ -45,6 +60,7 @@ function randomSeed(): number {
 function show(root: HTMLElement, screen: HTMLElement): void {
   session?.destroy();
   session = null;
+  redraw = () => undefined;
   root.replaceChildren(screen);
   window.scrollTo(0, 0);
 }
@@ -63,6 +79,7 @@ function showStart(root: HTMLElement): void {
         freePlay: () => startGame(root, { kind: 'free' }),
         daily: () => startGame(root, { kind: 'daily', date: today() }),
         garden: () => showGarden(root),
+        settings: () => showSettings(root),
       },
     ),
   );
@@ -84,7 +101,82 @@ function showGarden(root: HTMLElement): void {
     }
   };
   show(root, screen.root);
-  screen.update(save.garden, save.seeds);
+  redraw = () => screen.update(save.garden, save.seeds);
+  redraw();
+}
+
+function applySettings(): void {
+  setLanguage(save.settings.language ?? detectLanguage(navigator.languages));
+  setSoundEnabled(save.settings.sound);
+  applyTheme(currentTheme());
+}
+
+function showSettings(root: HTMLElement): void {
+  const change = (settings: Partial<Settings>) => {
+    updateSave({ settings: { ...save.settings, ...settings } });
+    applySettings();
+    showSettings(root);
+  };
+  const onOff = [
+    { value: 'on', label: t('on') },
+    { value: 'off', label: t('off') },
+  ];
+  const language = getLanguage();
+  show(
+    root,
+    createSettingsScreen(
+      [
+        {
+          label: t('sound'),
+          options: onOff,
+          current: save.settings.sound ? 'on' : 'off',
+          onChange: (value) => change({ sound: value === 'on' }),
+        },
+        {
+          label: t('theme'),
+          options: [
+            { value: 'light', label: t('themeLight') },
+            { value: 'dark', label: t('themeDark') },
+            { value: 'auto', label: t('themeAuto') },
+          ],
+          current: save.settings.theme,
+          onChange: (value) => change({ theme: value as ThemeSetting }),
+        },
+        {
+          label: t('colorblind'),
+          options: onOff,
+          current: save.settings.colorblind ? 'on' : 'off',
+          onChange: (value) => change({ colorblind: value === 'on' }),
+        },
+        {
+          label: t('language'),
+          options: LANGUAGES.map((value) => ({
+            value,
+            label: translate(value, 'languageName'),
+          })),
+          current: language,
+          onChange: (value) => change({ language: value as Language }),
+        },
+      ],
+      () => showStart(root),
+    ),
+  );
+  root.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+
+function playMoveSounds(state: GameState): void {
+  const move = state.lastMove;
+  if (!move) {
+    return;
+  }
+  playPlop();
+  const lines = lineCount(move.lines);
+  if (lines > 0) {
+    playLineChime(lines);
+    if (move.combo >= 2) {
+      playComboChime(move.combo);
+    }
+  }
 }
 
 function startGame(root: HTMLElement, mode: GameMode): void {
@@ -96,9 +188,11 @@ function startGame(root: HTMLElement, mode: GameMode): void {
     savedSeeds: save.seeds,
     appearance: () => ({ theme: currentTheme(), patterns: save.settings.colorblind }),
     reducedMotion: () => reducedMotionQuery.matches,
+    onMove: playMoveSounds,
     onOver: (state) => finishGame(root, screen, mode, state),
   });
   session = current;
+  redraw = () => current.requestRender();
   screen.menuButton.addEventListener('click', () => showGameMenu(screen, current));
 }
 
@@ -188,7 +282,10 @@ function finishGame(root: HTMLElement, screen: GameScreen, mode: GameMode, state
 
 const root = document.getElementById('app');
 if (root) {
-  setLanguage(save.settings.language ?? detectLanguage(navigator.languages));
-  applyTheme(currentTheme());
+  applySettings();
+  darkQuery.addEventListener('change', () => {
+    applyTheme(currentTheme());
+    redraw();
+  });
   showStart(root);
 }

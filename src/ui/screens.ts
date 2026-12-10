@@ -51,7 +51,7 @@ export function createGameScreen(): GameScreen {
   });
   menuButton.innerHTML = MENU_ICON;
 
-  const canvas = el('canvas', { class: 'board-canvas' });
+  const canvas = el('canvas', { class: 'board-canvas', role: 'img', 'aria-label': t('board') });
   const boardArea = el('div', { class: 'board-area' }, [canvas]);
   const overlay = el('div', { class: 'overlay', hidden: '' });
   const replantButton = el('button', { class: 'button button-small', type: 'button' }, [
@@ -140,6 +140,9 @@ export function hideOverlay(overlay: HTMLElement): void {
   overlay.replaceChildren();
 }
 
+const SETTINGS_ICON =
+  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+
 const LEAF_LOGO =
   '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="11" fill="var(--accent)"/><path d="M32 48C20 44 18 30 32 16C46 30 44 44 32 48Z" fill="var(--background)"/><path d="M32 46V24" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/></svg>';
 
@@ -153,6 +156,7 @@ export interface StartScreenActions {
   readonly freePlay: () => void;
   readonly daily: () => void;
   readonly garden: () => void;
+  readonly settings: () => void;
 }
 
 function menuButton(label: string, onClick: () => void, note?: string): HTMLButtonElement {
@@ -166,7 +170,11 @@ function menuButton(label: string, onClick: () => void, note?: string): HTMLButt
 export function createStartScreen(data: StartScreenData, actions: StartScreenActions): HTMLElement {
   const logo = el('div', { class: 'logo' });
   logo.innerHTML = LEAF_LOGO;
+  const settingsButton = button('', actions.settings, 'icon-button corner-button');
+  settingsButton.setAttribute('aria-label', t('settings'));
+  settingsButton.innerHTML = SETTINGS_ICON;
   return el('main', { class: 'screen start-screen' }, [
+    settingsButton,
     logo,
     el('h1', {}, ['Fernrow']),
     el('p', { class: 'tagline' }, [t('tagline')]),
@@ -179,5 +187,47 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
       menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
       menuButton(t('garden'), actions.garden),
     ]),
+  ]);
+}
+
+export interface SettingOption {
+  readonly value: string;
+  readonly label: string;
+}
+
+export interface SettingRow {
+  readonly label: string;
+  readonly options: readonly SettingOption[];
+  readonly current: string;
+  readonly onChange: (value: string) => void;
+}
+
+function settingGroup(row: SettingRow): HTMLElement {
+  const label = el('span', { class: 'setting-label' }, [row.label]);
+  const options = row.options.map((option) => {
+    const optionButton = button(
+      option.label,
+      () => row.onChange(option.value),
+      'button setting-option',
+    );
+    optionButton.setAttribute('aria-pressed', String(option.value === row.current));
+    return optionButton;
+  });
+  const group = el('div', { class: 'setting-options', role: 'group' }, options);
+  const wrapper = el('div', { class: 'setting' }, [label, group]);
+  const labelId = `setting-${row.label.toLowerCase().replace(/\W+/g, '-')}`;
+  label.id = labelId;
+  group.setAttribute('aria-labelledby', labelId);
+  return wrapper;
+}
+
+export function createSettingsScreen(rows: readonly SettingRow[], back: () => void): HTMLElement {
+  return el('main', { class: 'screen settings-screen' }, [
+    el('header', { class: 'hud' }, [
+      button(t('back'), back, 'button button-small'),
+      el('h1', { class: 'garden-title' }, [t('settings')]),
+      el('div', { class: 'hud-spacer' }),
+    ]),
+    el('div', { class: 'settings-list' }, rows.map(settingGroup)),
   ]);
 }

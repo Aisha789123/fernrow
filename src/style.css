@@ -329,3 +329,53 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.start-screen {
+  position: relative;
+}
+
+.corner-button {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 16px;
+}
+
+.hud-spacer {
+  width: 88px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: var(--content-width);
+  margin-top: 8px;
+}
+
+.setting {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setting-label {
+  font-weight: 700;
+}
+
+.setting-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.setting-option {
+  flex: 1;
+  min-width: 96px;
+  min-height: 44px;
+  font-size: 0.95rem;
+}
+
+.setting-option[aria-pressed='true'] {
+  background: var(--accent);
+  color: #1f2b22;
+}
