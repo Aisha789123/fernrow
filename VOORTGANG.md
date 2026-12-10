@@ -8,7 +8,7 @@
 - [x] M3 – Punten, combo's, zaadjes en bloeiknoppen
 - [x] M4 – Tekenen
 - [x] M5 – Slepen en spelen
-- [ ] M6 – Verplanten en opslaan
+- [x] M6 – Verplanten en opslaan
 - [ ] M7 – Dagpuzzel en streak
 - [ ] M8 – Tuin
 - [ ] M9 – Geluid, instellingen en toegankelijkheid
@@ -42,6 +42,10 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 
 `ui/input.ts` regelt slepen met Pointer Events: bij een vinger zweeft het blokje boven de vinger, er is een zachte schaduw op de plek waar het past, en loslaten op een verkeerde plek laat het blokje terugschuiven naar de bak. `ui/gameSession.ts` koppelt potje, tekenen en slepen, met de lijn-animatie (krimpen en vervagen met zwevende blaadjes), het openen van bloeiknoppen en de tekst "Combo x2"; bij `prefers-reduced-motion` blijven de blaadjes weg en zijn de animaties korter. Het scherm "Potje voorbij" toont score, nieuwe beste score en verdiende zaadjes met de knop "Nog een keer". Getest door in headless Chrome een heel potje te laten spelen. Volgende stap: M6, verplanten en opslaan.
 
+### M6 – Verplanten en opslaan
+
+Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je wilt omruilen, en dat kan één keer per potje. Past er niets meer, dan verschijnt "Er past niets meer" met de keuze tussen verplanten en stoppen; via de menuknop kun je verder spelen of het potje stoppen. `storage.ts` bewaart beste score, zaadjes en instellingen onder de sleutel `fernrow:v1` en repareert kapotte of oude data veld voor veld; dat is getest, en in de browser is gecontroleerd dat de beste score na herladen terugkomt. Volgende stap: M7, dagpuzzel en streak.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -57,6 +61,8 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 - **Hoogte boven de vinger (M5):** de onderkant van het blokje zweeft 1 vakje boven de vinger; bij een enkel vakje zit het midden daardoor zo'n 1,5 vakje boven de vinger. Met een muis zit de muis in het midden van het blokje.
 - **Waar een blokje landt (M5):** de linkerbovenhoek van het gesleepte blokje wordt afgerond naar het dichtstbijzijnde vakje.
 - **Vastlopen vóór M6 (M5):** tot verplanten er is, eindigt een vastgelopen potje direct.
+- **Opslaan bij het einde van een potje (M6):** beste score en zaadjes worden opgeslagen als een potje voorbij is (ook bij "Potje stoppen"). Sluit je het tabblad midden in een potje, dan zijn de zaadjes van dat potje weg.
+- **Kapotte data (M6):** elk veld wordt los gecontroleerd; een fout veld krijgt de standaardwaarde, de rest blijft bewaard. Een nieuw veld in een latere versie krijgt zo vanzelf de standaardwaarde, zonder nieuwe sleutel.
 
 ## Open problemen
 

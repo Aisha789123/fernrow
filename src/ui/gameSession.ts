@@ -1,11 +1,11 @@
 import { canPlace } from '../core/board';
-import { endGame, type GameState, placeFromTray } from '../core/game';
+import { endGame, type GameState, placeFromTray, replant } from '../core/game';
 import { getPiece } from '../core/pieces';
 import { t } from '../i18n';
 import type { Theme } from '../theme';
 import { DragController } from './input';
 import { GameRenderer } from './render';
-import type { GameScreen } from './screens';
+import { type GameScreen, hideOverlay, showOverlay } from './screens';
 
 export interface Appearance {
   readonly theme: Theme;
@@ -31,6 +31,7 @@ export class GameSession {
   private readonly renderer: GameRenderer;
   private readonly drag: DragController;
   private frameRequested = false;
+  private pickingReplant = false;
   private overTimer: number | undefined;
   private readonly abort = new AbortController();
 
@@ -44,12 +45,15 @@ export class GameSession {
       pieceInSlot: (slot) => this.pieceInSlot(slot),
       canDrop: (slot, landing) => this.canDrop(slot, landing.row, landing.col),
       drop: (slot, landing) => this.place(slot, landing.row, landing.col),
-      tapSlot: () => false,
+      tapSlot: (slot) => this.tapSlot(slot),
       changed: () => this.requestRender(),
     });
-    window.addEventListener('resize', () => this.resize(), { signal: this.abort.signal });
+    const signal = this.abort.signal;
+    window.addEventListener('resize', () => this.resize(), { signal });
+    screen.replantButton.addEventListener('click', () => this.toggleReplantPick(), { signal });
     this.resize();
     this.updateStats();
+    this.updateControls();
   }
 
   destroy(): void {
@@ -87,7 +91,7 @@ export class GameSession {
         patterns,
         drag: this.drag.dragView(),
         returning: this.drag.returningView(now),
-        pickingReplant: false,
+        pickingReplant: this.pickingReplant,
       },
       now,
     );
@@ -127,13 +131,88 @@ export class GameSession {
       this.options.reducedMotion(),
     );
 
-    this.state = next.status === 'stuck' ? endGame(next) : next;
+    this.state = next;
     this.updateStats();
     this.options.onMove?.(this.state);
+    this.afterChange(GAME_OVER_DELAY);
+  }
+
+  /** Ends the game straight away, for example from the menu. */
+  finish(): void {
+    if (this.state.status === 'over') {
+      return;
+    }
+    this.state = endGame(this.state);
+    this.pickingReplant = false;
+    this.afterChange(0);
+  }
+
+  private afterChange(overDelay: number): void {
+    this.updateControls();
     this.requestRender();
     if (this.state.status === 'over') {
-      this.overTimer = window.setTimeout(() => this.options.onOver(this.state), GAME_OVER_DELAY);
+      window.clearTimeout(this.overTimer);
+      this.overTimer = window.setTimeout(() => this.options.onOver(this.state), overDelay);
+    } else if (this.state.status === 'stuck' && !this.pickingReplant) {
+      this.overTimer = window.setTimeout(() => this.showStuck(), GAME_OVER_DELAY);
     }
+  }
+
+  private showStuck(): void {
+    showOverlay(this.screen.overlay, {
+      title: t('stuckTitle'),
+      lines: [t('stuckText')],
+      buttons: [
+        {
+          label: t('replant'),
+          primary: true,
+          onClick: () => {
+            hideOverlay(this.screen.overlay);
+            this.toggleReplantPick();
+          },
+        },
+        {
+          label: t('endGame'),
+          onClick: () => {
+            hideOverlay(this.screen.overlay);
+            this.finish();
+          },
+        },
+      ],
+    });
+  }
+
+  private toggleReplantPick(): void {
+    if (this.state.replantUsed || this.state.status === 'over') {
+      return;
+    }
+    this.pickingReplant = !this.pickingReplant;
+    this.updateControls();
+    this.requestRender();
+    if (!this.pickingReplant && this.state.status === 'stuck') {
+      this.showStuck();
+    }
+  }
+
+  private tapSlot(slot: number): boolean {
+    if (!this.pickingReplant) {
+      return false;
+    }
+    if (this.state.tray[slot]) {
+      this.pickingReplant = false;
+      this.state = replant(this.state, slot);
+      this.options.onMove?.(this.state);
+      this.afterChange(GAME_OVER_DELAY);
+    }
+    return true;
+  }
+
+  private updateControls(): void {
+    const { replantButton, hint } = this.screen;
+    replantButton.textContent = this.pickingReplant ? t('cancel') : t('replant');
+    replantButton.disabled = this.state.replantUsed || this.state.status === 'over';
+    replantButton.setAttribute('aria-pressed', String(this.pickingReplant));
+    hint.textContent = this.pickingReplant ? t('replantPick') : '';
   }
 
   private updateStats(): void {

@@ -1,14 +1,24 @@
 import { createGame, type GameState, seedsEarned } from './core/game';
 import { detectLanguage, formatNumber, setLanguage, t } from './i18n';
-import { applyTheme, LIGHT_THEME } from './theme';
+import { loadSave, type SaveData, writeSave } from './storage';
+import { applyTheme, resolveTheme, type Theme } from './theme';
 import { GameSession } from './ui/gameSession';
-import { createGameScreen, hideOverlay, showOverlay } from './ui/screens';
+import { createGameScreen, type GameScreen, hideOverlay, showOverlay } from './ui/screens';
 
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-let bestScore = 0;
-let seeds = 0;
+let save: SaveData = loadSave();
 let session: GameSession | null = null;
+
+function updateSave(change: Partial<SaveData>): void {
+  save = { ...save, ...change };
+  writeSave(save);
+}
+
+function currentTheme(): Theme {
+  return resolveTheme(save.settings.theme, darkQuery.matches);
+}
 
 function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 32);
@@ -18,22 +28,43 @@ function startFreePlay(root: HTMLElement): void {
   session?.destroy();
   const screen = createGameScreen();
   root.replaceChildren(screen.root);
-  session = new GameSession(screen, {
+  const current = new GameSession(screen, {
     state: createGame({ seed: randomSeed() }),
-    bestScore,
-    savedSeeds: seeds,
-    appearance: () => ({ theme: LIGHT_THEME, patterns: false }),
+    bestScore: save.bestScore,
+    savedSeeds: save.seeds,
+    appearance: () => ({ theme: currentTheme(), patterns: save.settings.colorblind }),
     reducedMotion: () => reducedMotionQuery.matches,
-    onOver: (state) => showGameOver(root, screen.overlay, state),
+    onOver: (state) => showGameOver(root, screen, state),
+  });
+  session = current;
+  screen.menuButton.addEventListener('click', () => showGameMenu(screen, current));
+}
+
+function showGameMenu(screen: GameScreen, current: GameSession): void {
+  if (current.getState().status === 'over') {
+    return;
+  }
+  const close = () => hideOverlay(screen.overlay);
+  showOverlay(screen.overlay, {
+    title: t('menu'),
+    buttons: [
+      { label: t('resume'), primary: true, onClick: close },
+      {
+        label: t('endGame'),
+        onClick: () => {
+          close();
+          current.finish();
+        },
+      },
+    ],
   });
 }
 
-function showGameOver(root: HTMLElement, overlay: HTMLElement, state: GameState): void {
-  const isNewBest = state.score > bestScore;
+function showGameOver(root: HTMLElement, screen: GameScreen, state: GameState): void {
+  const isNewBest = state.score > save.bestScore;
   const earned = seedsEarned(state);
-  bestScore = Math.max(bestScore, state.score);
-  seeds += earned;
-  showOverlay(overlay, {
+  updateSave({ bestScore: Math.max(save.bestScore, state.score), seeds: save.seeds + earned });
+  showOverlay(screen.overlay, {
     title: t('gameOver'),
     highlight: formatNumber(state.score),
     lines: [
@@ -45,7 +76,7 @@ function showGameOver(root: HTMLElement, overlay: HTMLElement, state: GameState)
         label: t('playAgain'),
         primary: true,
         onClick: () => {
-          hideOverlay(overlay);
+          hideOverlay(screen.overlay);
           startFreePlay(root);
         },
       },
@@ -55,7 +86,7 @@ function showGameOver(root: HTMLElement, overlay: HTMLElement, state: GameState)
 
 const root = document.getElementById('app');
 if (root) {
-  setLanguage(detectLanguage(navigator.languages));
-  applyTheme(LIGHT_THEME);
+  setLanguage(save.settings.language ?? detectLanguage(navigator.languages));
+  applyTheme(currentTheme());
   startFreePlay(root);
 }

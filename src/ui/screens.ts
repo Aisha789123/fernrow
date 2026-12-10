@@ -26,6 +26,8 @@ export interface GameScreen {
   readonly boardArea: HTMLElement;
   readonly menuButton: HTMLButtonElement;
   readonly overlay: HTMLElement;
+  readonly replantButton: HTMLButtonElement;
+  readonly hint: HTMLElement;
   setStats(stats: { score: number; best: number; seeds: number }): void;
 }
 
@@ -52,9 +54,14 @@ export function createGameScreen(): GameScreen {
   const canvas = el('canvas', { class: 'board-canvas' });
   const boardArea = el('div', { class: 'board-area' }, [canvas]);
   const overlay = el('div', { class: 'overlay', hidden: '' });
+  const replantButton = el('button', { class: 'button button-small', type: 'button' }, [
+    t('replant'),
+  ]);
+  const hint = el('p', { class: 'hint', 'aria-live': 'polite' });
   const root = el('main', { class: 'screen game-screen' }, [
     el('header', { class: 'hud' }, [score.element, best.element, seeds.element, menuButton]),
     boardArea,
+    el('div', { class: 'game-actions' }, [replantButton, hint]),
     overlay,
   ]);
 
@@ -64,6 +71,8 @@ export function createGameScreen(): GameScreen {
     boardArea,
     menuButton,
     overlay,
+    replantButton,
+    hint,
     setStats(stats) {
       score.value.textContent = formatNumber(stats.score);
       best.value.textContent = formatNumber(stats.best);
