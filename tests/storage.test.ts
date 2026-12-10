@@ -19,6 +19,8 @@ describe('parseSave', () => {
       bestScore: 1240,
       seeds: 37,
       settings: { sound: false, theme: 'dark', colorblind: true, language: 'en' },
+      streak: { current: 5, best: 8, lastDate: '2026-12-10', cans: 1, lastCanWeek: '2026-W50' },
+      daily: { date: '2026-12-10', score: 1240, lines: 9 },
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
@@ -43,5 +45,22 @@ describe('parseSave', () => {
 
   it('reads older data without a version number', () => {
     expect(parseSave(JSON.stringify({ bestScore: 300 })).bestScore).toBe(300);
+  });
+
+  it('repairs a broken streak and daily result', () => {
+    const parsed = parseSave(
+      JSON.stringify({
+        streak: { current: 4, best: 2, lastDate: 'yesterday', cans: 9, lastCanWeek: 50 },
+        daily: { date: '10-12-2026', score: 5 },
+      }),
+    );
+    expect(parsed.streak).toEqual({
+      current: 4,
+      best: 4,
+      lastDate: null,
+      cans: 2,
+      lastCanWeek: null,
+    });
+    expect(parsed.daily).toBeNull();
   });
 });

@@ -206,3 +206,59 @@ button {
   opacity: 0.8;
   text-align: center;
 }
+
+.start-screen {
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.start-screen h1 {
+  margin: 0;
+  font-size: 3rem;
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin: 0;
+  opacity: 0.75;
+}
+
+.streak-card {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin: 8px 0;
+  padding: 12px 20px;
+  border-radius: 18px;
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.start-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, var(--content-width));
+}
+
+.menu-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  font-size: 1.15rem;
+}
+
+.menu-button:first-child {
+  background: var(--accent);
+  color: #1f2b22;
+}
+
+.menu-button-note {
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.75;
+}

@@ -9,7 +9,7 @@
 - [x] M4 – Tekenen
 - [x] M5 – Slepen en spelen
 - [x] M6 – Verplanten en opslaan
-- [ ] M7 – Dagpuzzel en streak
+- [x] M7 – Dagpuzzel en streak
 - [ ] M8 – Tuin
 - [ ] M9 – Geluid, instellingen en toegankelijkheid
 - [ ] M10 – Website als app (PWA)
@@ -46,6 +46,10 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 
 Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je wilt omruilen, en dat kan één keer per potje. Past er niets meer, dan verschijnt "Er past niets meer" met de keuze tussen verplanten en stoppen; via de menuknop kun je verder spelen of het potje stoppen. `storage.ts` bewaart beste score, zaadjes en instellingen onder de sleutel `fernrow:v1` en repareert kapotte of oude data veld voor veld; dat is getest, en in de browser is gecontroleerd dat de beste score na herladen terugkomt. Volgende stap: M7, dagpuzzel en streak.
 
+### M7 – Dagpuzzel en streak
+
+`core/dates.ts` werkt met lokale datumstrings en rekent dagen en ISO-weken via UTC-middernachten, zodat zomer- en wintertijd niets verschuiven; `core/daily.ts` maakt de dagpuzzel uit de seed `fernrow-YYYY-MM-DD` met een limiet van 45 blokjes, en `core/streak.ts` regelt streak, gieters en mijlpalen. De tests draaien in de tijdzone Europe/Amsterdam en dekken de overgang naar zomer- en wintertijd, het einde van de maand en het jaar, en alle streakregels. Het startscherm heeft de knoppen Vrij spelen, Dagpuzzel en Mijn tuin en toont streak en gieters; na de dagpuzzel volgt een uitslagscherm met "Delen" (`navigator.share`, anders het klembord). Volgende stap: M8, de tuin.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -63,6 +67,11 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 - **Vastlopen vóór M6 (M5):** tot verplanten er is, eindigt een vastgelopen potje direct.
 - **Opslaan bij het einde van een potje (M6):** beste score en zaadjes worden opgeslagen als een potje voorbij is (ook bij "Potje stoppen"). Sluit je het tabblad midden in een potje, dan zijn de zaadjes van dat potje weg.
 - **Kapotte data (M6):** elk veld wordt los gecontroleerd; een fout veld krijgt de standaardwaarde, de rest blijft bewaard. Een nieuw veld in een latere versie krijgt zo vanzelf de standaardwaarde, zonder nieuwe sleutel.
+- **Datum van de dagpuzzel (M7):** de datum wordt vastgelegd als je de dagpuzzel start. Begin je om 23:58 en ben je na middernacht klaar, dan telt het voor de dag waarop je begon.
+- **Gieter bij het startscherm (M7):** de wekelijkse gieter wordt gegeven als het startscherm opent en als een dagpuzzel klaar is, dus ook in weken waarin je alleen kijkt.
+- **Delen na een tweede potje (M7):** speel je de dagpuzzel opnieuw, dan deelt "Delen" nog steeds de eerste uitslag van die dag, omdat alleen die telt.
+- **Beste score (M7):** er is één beste score voor vrij spelen en de dagpuzzel samen.
+- **Mijn tuin vóór M8 (M7):** de knop opent tot M8 een eenvoudig scherm met het aantal zaadjes.
 
 ## Open problemen
 

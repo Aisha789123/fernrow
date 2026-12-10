@@ -13,8 +13,10 @@ const nl = {
   garden: 'Mijn tuin',
   settings: 'Instellingen',
   streakDays: 'Streak: {days} dagen',
+  streakOneDay: 'Streak: 1 dag',
   wateringCans: 'Gieters: {cans}',
   dailyDone: 'Vandaag gespeeld',
+  canUsed: 'Een gieter hield je streak in leven.',
   gameOver: 'Potje voorbij',
   newBest: 'Nieuwe beste score!',
   seedsGained: '+{seeds} zaadjes',
@@ -35,7 +37,6 @@ const nl = {
   copied: 'Gekopieerd!',
   shareFailed: 'Delen lukte niet',
   shareHeader: 'Fernrow dagpuzzel {date}',
-  shareStreak: 'Streak: {days} dagen',
   gardenTitle: 'Mijn tuin',
   specialPlants: 'Bijzondere planten',
   choosePlant: 'Kies een plant',
@@ -84,8 +85,10 @@ const en: Record<TextKey, string> = {
   garden: 'My garden',
   settings: 'Settings',
   streakDays: 'Streak: {days} days',
+  streakOneDay: 'Streak: 1 day',
   wateringCans: 'Watering cans: {cans}',
   dailyDone: 'Played today',
+  canUsed: 'A watering can kept your streak alive.',
   gameOver: 'Game over',
   newBest: 'New best score!',
   seedsGained: '+{seeds} seeds',
@@ -106,7 +109,6 @@ const en: Record<TextKey, string> = {
   copied: 'Copied!',
   shareFailed: 'Could not share',
   shareHeader: 'Fernrow daily {date}',
-  shareStreak: 'Streak: {days} days',
   gardenTitle: 'My garden',
   specialPlants: 'Special plants',
   choosePlant: 'Choose a plant',
@@ -181,4 +183,10 @@ export function t(key: TextKey, params?: Record<string, string | number>): strin
 
 export function formatNumber(value: number, language: Language = current): string {
   return new Intl.NumberFormat(language === 'nl' ? 'nl-NL' : 'en-GB').format(value);
+}
+
+export function streakText(days: number, language: Language = current): string {
+  return days === 1
+    ? translate(language, 'streakOneDay')
+    : translate(language, 'streakDays', { days });
 }

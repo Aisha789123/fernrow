@@ -1,3 +1,5 @@
+import type { DailyResult } from './core/daily';
+import { createStreak, type StreakState } from './core/streak';
 import { type Language, LANGUAGES } from './i18n';
 import type { ThemeSetting } from './theme';
 
@@ -17,6 +19,9 @@ export interface SaveData {
   readonly bestScore: number;
   readonly seeds: number;
   readonly settings: Settings;
+  readonly streak: StreakState;
+  /** The first finished daily puzzle of the most recent day played. */
+  readonly daily: DailyResult | null;
 }
 
 export function defaultSave(): SaveData {
@@ -25,6 +30,8 @@ export function defaultSave(): SaveData {
     bestScore: 0,
     seeds: 0,
     settings: { sound: true, theme: 'auto', colorblind: false, language: null },
+    streak: createStreak(),
+    daily: null,
   };
 }
 
@@ -48,6 +55,34 @@ function flag(value: unknown, fallback: boolean): boolean {
 
 function oneOf<T>(value: unknown, options: readonly T[], fallback: T): T {
   return options.includes(value as T) ? (value as T) : fallback;
+}
+
+function dateText(value: unknown, pattern: RegExp): string | null {
+  return typeof value === 'string' && pattern.test(value) ? value : null;
+}
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const WEEK_PATTERN = /^\d{4}-W\d{2}$/;
+
+function parseStreak(value: unknown, defaults: StreakState): StreakState {
+  const raw = asObject(value);
+  const current = count(raw.current, defaults.current);
+  return {
+    current,
+    best: Math.max(current, count(raw.best, defaults.best)),
+    lastDate: dateText(raw.lastDate, DATE_PATTERN),
+    cans: Math.min(2, count(raw.cans, defaults.cans)),
+    lastCanWeek: dateText(raw.lastCanWeek, WEEK_PATTERN),
+  };
+}
+
+function parseDaily(value: unknown): DailyResult | null {
+  const raw = asObject(value);
+  const date = dateText(raw.date, DATE_PATTERN);
+  if (!date) {
+    return null;
+  }
+  return { date, score: count(raw.score, 0), lines: count(raw.lines, 0) };
 }
 
 function parseSettings(value: unknown, defaults: Settings): Settings {
@@ -80,6 +115,8 @@ export function parseSave(text: string | null): SaveData {
     bestScore: count(raw.bestScore, defaults.bestScore),
     seeds: count(raw.seeds, defaults.seeds),
     settings: parseSettings(raw.settings, defaults.settings),
+    streak: parseStreak(raw.streak, defaults.streak),
+    daily: parseDaily(raw.daily),
   };
 }
 

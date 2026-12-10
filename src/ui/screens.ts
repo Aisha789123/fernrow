@@ -1,4 +1,4 @@
-import { formatNumber, t } from '../i18n';
+import { formatNumber, streakText, t } from '../i18n';
 
 type Child = Node | string;
 
@@ -83,7 +83,7 @@ export function createGameScreen(): GameScreen {
 
 export interface PanelButton {
   readonly label: string;
-  readonly onClick: () => void;
+  readonly onClick: (button: HTMLButtonElement) => void;
   readonly primary?: boolean;
 }
 
@@ -96,11 +96,11 @@ export interface PanelContent {
 
 export function button(
   label: string,
-  onClick: () => void,
+  onClick: (button: HTMLButtonElement) => void,
   className = 'button',
 ): HTMLButtonElement {
   const element = el('button', { class: className, type: 'button' }, [label]);
-  element.addEventListener('click', onClick);
+  element.addEventListener('click', () => onClick(element));
   return element;
 }
 
@@ -138,4 +138,46 @@ export function showOverlay(overlay: HTMLElement, content: PanelContent): void {
 export function hideOverlay(overlay: HTMLElement): void {
   overlay.hidden = true;
   overlay.replaceChildren();
+}
+
+const LEAF_LOGO =
+  '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="11" fill="var(--accent)"/><path d="M32 48C20 44 18 30 32 16C46 30 44 44 32 48Z" fill="var(--background)"/><path d="M32 46V24" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/></svg>';
+
+export interface StartScreenData {
+  readonly streak: number;
+  readonly cans: number;
+  readonly dailyDone: boolean;
+}
+
+export interface StartScreenActions {
+  readonly freePlay: () => void;
+  readonly daily: () => void;
+  readonly garden: () => void;
+}
+
+function menuButton(label: string, onClick: () => void, note?: string): HTMLButtonElement {
+  const element = button(label, onClick, 'button menu-button');
+  if (note) {
+    element.append(el('span', { class: 'menu-button-note' }, [note]));
+  }
+  return element;
+}
+
+export function createStartScreen(data: StartScreenData, actions: StartScreenActions): HTMLElement {
+  const logo = el('div', { class: 'logo' });
+  logo.innerHTML = LEAF_LOGO;
+  return el('main', { class: 'screen start-screen' }, [
+    logo,
+    el('h1', {}, ['Fernrow']),
+    el('p', { class: 'tagline' }, [t('tagline')]),
+    el('div', { class: 'streak-card' }, [
+      el('span', {}, [`🔥 ${streakText(data.streak)}`]),
+      el('span', {}, [`💧 ${t('wateringCans', { cans: data.cans })}`]),
+    ]),
+    el('nav', { class: 'start-menu' }, [
+      menuButton(t('playFree'), actions.freePlay),
+      menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
+      menuButton(t('garden'), actions.garden),
+    ]),
+  ]);
 }
