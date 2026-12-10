@@ -62,7 +62,8 @@ describe('computeLayout', () => {
   it('leaves 16 pixels on each side on a phone', () => {
     const layout = computeLayout(390);
     expect(layout.width).toBe(358);
-    expect(layout.cell).toBeCloseTo(358 / 8);
+    expect(layout.cell * 8 + layout.frame * 2).toBeCloseTo(358);
+    expect(layout.frame).toBeGreaterThan(8);
   });
 
   it('never gets wider than 480 pixels', () => {

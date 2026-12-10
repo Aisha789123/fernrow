@@ -2,44 +2,90 @@ export type ThemeSetting = 'light' | 'dark' | 'auto';
 
 export interface Theme {
   readonly id: 'light' | 'dark';
+  /** Solid fallback for places a gradient cannot go, such as the browser bar. */
   readonly background: string;
+  readonly skyTop: string;
+  readonly skyBottom: string;
+  readonly hillBack: string;
+  readonly hillFront: string;
+  readonly petal: string;
   readonly emptyCell: string;
   readonly gridLine: string;
   readonly text: string;
+  readonly textSoft: string;
   readonly panel: string;
+  readonly button: string;
+  readonly accent: string;
+  readonly accentDark: string;
   readonly blocks: readonly string[];
+  readonly wood: string;
+  readonly woodLight: string;
+  readonly woodDark: string;
+  readonly woodGrain: string;
+  readonly soil: string;
+  readonly soilShadow: string;
   readonly leaf: string;
   readonly bud: string;
   readonly budCenter: string;
-  readonly soil: string;
 }
+
+/** Bright but friendly block colors, picked to stay clear on both the day and the evening sky. */
+const BLOCK_COLORS = ['#6CC86A', '#F27BA5', '#F9C846', '#5AB0F0', '#A884E8', '#F79A4D'];
 
 export const LIGHT_THEME: Theme = {
   id: 'light',
-  background: '#FBF7EF',
-  emptyCell: '#F1EEE6',
-  gridLine: '#DDE8D5',
-  text: '#3B4A3F',
-  panel: '#FFFFFF',
-  blocks: ['#8FB996', '#F4B183', '#B8A9D9', '#F2CC5B', '#8EC5E8', '#EBA3B5'],
-  leaf: '#6FA877',
-  bud: '#EBA3B5',
-  budCenter: '#F2CC5B',
-  soil: '#EADFCC',
+  background: '#FFF6E5',
+  skyTop: '#CDEBFA',
+  skyBottom: '#FFF6E5',
+  hillBack: '#C9E7B6',
+  hillFront: '#A8D892',
+  petal: '#F6B7CB',
+  emptyCell: '#F3EBDD',
+  gridLine: '#E4D6BF',
+  text: '#33433A',
+  textSoft: '#6B7A70',
+  panel: '#FFFDF8',
+  button: '#FFFFFF',
+  accent: '#6CC86A',
+  accentDark: '#479C47',
+  blocks: BLOCK_COLORS,
+  wood: '#BC8552',
+  woodLight: '#D6A26C',
+  woodDark: '#8C5A32',
+  woodGrain: '#7C4E2A',
+  soil: '#9B7452',
+  soilShadow: 'rgba(58, 34, 18, 0.45)',
+  leaf: '#5DAE5B',
+  bud: '#F27BA5',
+  budCenter: '#F9C846',
 };
 
 export const DARK_THEME: Theme = {
   id: 'dark',
-  background: '#1B2433',
-  emptyCell: '#243047',
-  gridLine: '#2F3D57',
-  text: '#E8EEF5',
-  panel: '#243047',
-  blocks: ['#7FE0C0', '#F59AC0', '#F5C451', '#5ED3E0', '#B9A4F5', '#F49A7E'],
-  leaf: '#7FE0C0',
+  background: '#241F3D',
+  skyTop: '#16233F',
+  skyBottom: '#43305F',
+  hillBack: '#2A3B5A',
+  hillFront: '#314A66',
+  petal: '#B9A4F5',
+  emptyCell: '#2E3555',
+  gridLine: '#3A4266',
+  text: '#F3EEFA',
+  textSoft: '#B9B3CC',
+  panel: '#2B3150',
+  button: '#353C60',
+  accent: '#6CC86A',
+  accentDark: '#3F8A3F',
+  blocks: BLOCK_COLORS,
+  wood: '#7E5336',
+  woodLight: '#95653F',
+  woodDark: '#55361F',
+  woodGrain: '#45291A',
+  soil: '#4D3B33',
+  soilShadow: 'rgba(10, 6, 4, 0.55)',
+  leaf: '#7FD48A',
   bud: '#F59AC0',
-  budCenter: '#F5C451',
-  soil: '#2A3650',
+  budCenter: '#F9C846',
 };
 
 export function resolveTheme(setting: ThemeSetting, prefersDark: boolean): Theme {
@@ -61,14 +107,30 @@ export function shade(hex: string, amount: number): string {
   return `#${channels.join('')}`.toUpperCase();
 }
 
+const CSS_VARIABLES: Record<string, keyof Theme> = {
+  '--background': 'background',
+  '--sky-top': 'skyTop',
+  '--sky-bottom': 'skyBottom',
+  '--hill-back': 'hillBack',
+  '--hill-front': 'hillFront',
+  '--petal': 'petal',
+  '--text': 'text',
+  '--text-soft': 'textSoft',
+  '--panel': 'panel',
+  '--button': 'button',
+  '--accent': 'accent',
+  '--accent-dark': 'accentDark',
+  '--empty-cell': 'emptyCell',
+  '--grid-line': 'gridLine',
+  '--wood': 'wood',
+  '--wood-dark': 'woodDark',
+};
+
 export function applyTheme(theme: Theme): void {
   const root = document.documentElement;
   root.dataset.theme = theme.id;
-  root.style.setProperty('--background', theme.background);
-  root.style.setProperty('--text', theme.text);
-  root.style.setProperty('--panel', theme.panel);
-  root.style.setProperty('--empty-cell', theme.emptyCell);
-  root.style.setProperty('--grid-line', theme.gridLine);
-  root.style.setProperty('--accent', theme.blocks[0] ?? theme.text);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.background);
+  for (const [variable, key] of Object.entries(CSS_VARIABLES)) {
+    root.style.setProperty(variable, String(theme[key]));
+  }
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.skyTop);
 }

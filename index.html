@@ -3,16 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FBF7EF" />
+    <meta name="theme-color" content="#CDEBFA" />
     <meta name="description" content="Een rustige blokpuzzel met een eigen tuin." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Fernrow" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preload" href="/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin />
     <title>Fernrow</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <div class="scenery" aria-hidden="true">
+      <svg class="hills" viewBox="0 0 400 120" preserveAspectRatio="none">
+        <path class="hill-back" d="M0 70 C60 30 120 40 180 62 S300 30 400 56 V120 H0Z" />
+        <path class="hill-front" d="M0 96 C70 66 140 74 210 92 S330 70 400 88 V120 H0Z" />
+      </svg>
+      <span class="petal"></span>
+      <span class="petal"></span>
+      <span class="petal"></span>
+      <span class="petal"></span>
+      <span class="petal"></span>
+    </div>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

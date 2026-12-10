@@ -166,7 +166,7 @@ export class DragController {
     const height = size.rows * cell;
     const x = point.x - width / 2;
     const y = lift > 0 ? point.y - height - lift : point.y - height / 2;
-    const landing = { row: Math.round(y / cell), col: Math.round(x / cell) };
+    const landing = this.renderer.nearestCell({ x, y });
     return {
       slot,
       x,

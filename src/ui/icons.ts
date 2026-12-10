@@ -1,0 +1,31 @@
+/** Small hand-drawn SVG icons. They use `currentColor` or fixed friendly colors. */
+
+function svg(body: string, size = 22): string {
+  return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+
+export const ICONS = {
+  star: svg(
+    '<path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#F9C846" stroke="#D9A21E" stroke-width="1.2" stroke-linejoin="round"/>',
+  ),
+  trophy: svg(
+    '<path d="M7 3.5h10v4.2a5 5 0 0 1-10 0z" fill="#F7A93B" stroke="#C97C12" stroke-width="1.2" stroke-linejoin="round"/><path d="M7 5H4.2a3 3 0 0 0 3.2 4.3M17 5h2.8a3 3 0 0 1-3.2 4.3" fill="none" stroke="#C97C12" stroke-width="1.4" stroke-linecap="round"/><path d="M10.5 12.5h3l.6 4h-4.2z" fill="#F7A93B"/><rect x="7.5" y="16.5" width="9" height="3.5" rx="1.5" fill="#B98250"/>',
+  ),
+  seed: svg(
+    '<path d="M12 21c-4.2-1.6-5.6-6.4-.2-12.6C17.6 14.6 16.4 19.4 12 21z" fill="#C8955A" stroke="#93622F" stroke-width="1.2"/><path d="M12 9V4.5" stroke="#5DAE5B" stroke-width="1.8" stroke-linecap="round"/><path d="M12 6c1.8-2.6 4.6-2.4 5.4-2-0.4 2.2-2.8 3.6-5.4 2z" fill="#6CC86A"/>',
+  ),
+  menu: svg(
+    '<path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+  ),
+  settings: svg(
+    '<path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+  ),
+  flame: svg(
+    '<path d="M12 21.5c-4 0-6.5-2.6-6.5-6.2 0-3.2 2.2-5 3.4-7.6.6 1.8 1.6 2.8 2.6 3.2-.2-3.4 1.2-6.4 3.6-8.4.2 3.2 1.6 5 2.8 6.8 1 1.6 1.6 3.4 1.6 5.4 0 3.8-3 6.8-7.5 6.8z" fill="#F79A4D" stroke="#D2621B" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 21c-1.8 0-3-1.2-3-2.8 0-1.6 1.2-2.6 2-3.8.6 1 1.4 1.4 2.2 1.6.4-.8.8-1.4.8-2.2 1 1 1.8 2.4 1.8 3.8 0 2-1.6 3.4-3.8 3.4z" fill="#F9C846"/>',
+  ),
+  wateringCan: svg(
+    '<path d="M5 9.5h9.5v8.2a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 17.7z" fill="#5AB0F0" stroke="#2F7FC0" stroke-width="1.2"/><path d="M14.5 11.5l5-3.5.8 1.2-4.8 4.6" fill="#5AB0F0" stroke="#2F7FC0" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 9.5a3.5 3.5 0 0 1 6.5 0" fill="none" stroke="#2F7FC0" stroke-width="1.4"/><circle cx="21" cy="7" r=".8" fill="#5AB0F0"/><circle cx="21.8" cy="9.2" r=".7" fill="#5AB0F0"/>',
+  ),
+} as const;
+
+export type IconName = keyof typeof ICONS;

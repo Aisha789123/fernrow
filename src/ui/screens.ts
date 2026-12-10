@@ -1,4 +1,5 @@
 import { formatNumber, streakText, t } from '../i18n';
+import { ICONS, type IconName } from './icons';
 
 type Child = Node | string;
 
@@ -17,9 +18,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-const MENU_ICON =
-  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>';
-
 export interface GameScreen {
   readonly root: HTMLElement;
   readonly canvas: HTMLCanvasElement;
@@ -31,9 +29,16 @@ export interface GameScreen {
   setStats(stats: { score: number; best: number; seeds: number }): void;
 }
 
-function stat(label: string): { element: HTMLElement; value: HTMLElement } {
+export function iconElement(name: IconName): HTMLElement {
+  const holder = el('span', { class: 'icon' });
+  holder.innerHTML = ICONS[name];
+  return holder;
+}
+
+export function stat(icon: IconName, label: string): { element: HTMLElement; value: HTMLElement } {
   const value = el('span', { class: 'stat-value' }, ['0']);
   const element = el('div', { class: 'stat' }, [
+    iconElement(icon),
     el('span', { class: 'stat-label' }, [label]),
     value,
   ]);
@@ -41,15 +46,15 @@ function stat(label: string): { element: HTMLElement; value: HTMLElement } {
 }
 
 export function createGameScreen(): GameScreen {
-  const score = stat(t('score'));
-  const best = stat(t('best'));
-  const seeds = stat(t('seeds'));
+  const score = stat('star', t('score'));
+  const best = stat('trophy', t('best'));
+  const seeds = stat('seed', t('seeds'));
   const menuButton = el('button', {
     class: 'icon-button',
     type: 'button',
     'aria-label': t('menu'),
   });
-  menuButton.innerHTML = MENU_ICON;
+  menuButton.innerHTML = ICONS.menu;
 
   const canvas = el('canvas', { class: 'board-canvas', role: 'img', 'aria-label': t('board') });
   const boardArea = el('div', { class: 'board-area' }, [canvas]);
@@ -140,9 +145,6 @@ export function hideOverlay(overlay: HTMLElement): void {
   overlay.replaceChildren();
 }
 
-const SETTINGS_ICON =
-  '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="9" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
-
 const LEAF_LOGO =
   '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="11" fill="var(--accent)"/><path d="M32 48C20 44 18 30 32 16C46 30 44 44 32 48Z" fill="var(--background)"/><path d="M32 46V24" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/></svg>';
 
@@ -172,15 +174,15 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
   logo.innerHTML = LEAF_LOGO;
   const settingsButton = button('', actions.settings, 'icon-button corner-button');
   settingsButton.setAttribute('aria-label', t('settings'));
-  settingsButton.innerHTML = SETTINGS_ICON;
+  settingsButton.innerHTML = ICONS.settings;
   return el('main', { class: 'screen start-screen' }, [
     settingsButton,
     logo,
     el('h1', {}, ['Fernrow']),
     el('p', { class: 'tagline' }, [t('tagline')]),
     el('div', { class: 'streak-card' }, [
-      el('span', {}, [`🔥 ${streakText(data.streak)}`]),
-      el('span', {}, [`💧 ${t('wateringCans', { cans: data.cans })}`]),
+      el('span', {}, [iconElement('flame'), streakText(data.streak)]),
+      el('span', {}, [iconElement('wateringCan'), t('wateringCans', { cans: data.cans })]),
     ]),
     el('nav', { class: 'start-menu' }, [
       menuButton(t('playFree'), actions.freePlay),

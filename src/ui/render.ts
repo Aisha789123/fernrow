@@ -2,10 +2,13 @@ import { BOARD_SIZE, cellIndex } from '../core/board';
 import { type GameState, type MoveSummary, TRAY_SIZE } from '../core/game';
 import { getPiece, type Piece, pieceSize } from '../core/pieces';
 import { shade, type Theme } from '../theme';
+import { SpriteCache } from './sprites';
 
 export interface Layout {
   readonly width: number;
   readonly height: number;
+  /** Thickness of the wooden planter around the grid; the grid starts at (frame, frame). */
+  readonly frame: number;
   readonly cell: number;
   readonly trayTop: number;
   readonly trayHeight: number;
@@ -23,7 +26,7 @@ export interface Point {
   readonly y: number;
 }
 
-/** A piece being dragged; `x` and `y` are the top-left corner of the piece in CSS pixels. */
+/** A piece being dragged; `x` and `y` are the top-left corner of the piece in canvas pixels. */
 export interface DragView {
   readonly slot: number;
   readonly x: number;
@@ -70,20 +73,24 @@ type Effect = (ClearEffect | LeafEffect | BloomEffect | TextEffect) & {
   readonly duration: number;
 };
 
-const MAX_BOARD_WIDTH = 480;
+const MAX_WIDTH = 480;
 const SIDE_MARGIN = 32;
-const TRAY_GAP_CELLS = 0.4;
+const FRAME_SHARE = 0.04;
+const TRAY_GAP_CELLS = 0.45;
 const TRAY_HEIGHT_CELLS = 2.8;
+const FONT = '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
 
 export function computeLayout(availableWidth: number): Layout {
-  const width = Math.max(200, Math.min(MAX_BOARD_WIDTH, availableWidth - SIDE_MARGIN));
-  const cell = width / BOARD_SIZE;
+  const width = Math.max(200, Math.min(MAX_WIDTH, availableWidth - SIDE_MARGIN));
+  const frame = Math.round(width * FRAME_SHARE);
+  const cell = (width - frame * 2) / BOARD_SIZE;
   const trayTop = width + cell * TRAY_GAP_CELLS;
   const trayHeight = cell * TRAY_HEIGHT_CELLS;
   const slotWidth = width / TRAY_SIZE;
   return {
     width,
     height: trayTop + trayHeight,
+    frame,
     cell,
     trayTop,
     trayHeight,
@@ -92,23 +99,13 @@ export function computeLayout(availableWidth: number): Layout {
   };
 }
 
-function roundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  radius: number,
-): void {
-  ctx.beginPath();
-  ctx.roundRect(x, y, size, size, radius);
-}
-
 function easeOut(t: number): number {
   return 1 - (1 - t) * (1 - t);
 }
 
 export class GameRenderer {
   private readonly ctx: CanvasRenderingContext2D;
+  private readonly sprites = new SpriteCache();
   private layout: Layout = computeLayout(400);
   private effects: Effect[] = [];
 
@@ -128,6 +125,7 @@ export class GameRenderer {
     this.canvas.width = Math.round(this.layout.width * ratio);
     this.canvas.height = Math.round(this.layout.height * ratio);
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    this.sprites.reset(ratio);
     return this.layout;
   }
 
@@ -136,12 +134,22 @@ export class GameRenderer {
   }
 
   cellAt(point: Point): CellPosition | null {
-    const row = Math.floor(point.y / this.layout.cell);
-    const col = Math.floor(point.x / this.layout.cell);
+    const { frame, cell } = this.layout;
+    const row = Math.floor((point.y - frame) / cell);
+    const col = Math.floor((point.x - frame) / cell);
     if (row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) {
       return null;
     }
     return { row, col };
+  }
+
+  /** The grid cell closest to a piece corner at `point`, which may lie outside the grid. */
+  nearestCell(point: Point): CellPosition {
+    const { frame, cell } = this.layout;
+    return {
+      row: Math.round((point.y - frame) / cell),
+      col: Math.round((point.x - frame) / cell),
+    };
   }
 
   slotAt(point: Point): number | null {
@@ -217,124 +225,60 @@ export class GameRenderer {
     this.effects = this.effects.filter((effect) => now < effect.start + effect.duration);
     const { ctx, layout } = this;
     ctx.clearRect(0, 0, layout.width, layout.height);
-    this.drawBoard(scene);
-    this.drawTray(scene);
+    ctx.drawImage(
+      this.sprites.boardBackground(scene.theme, layout),
+      0,
+      0,
+      layout.width,
+      layout.height,
+    );
+
+    ctx.save();
+    ctx.translate(layout.frame, layout.frame);
+    this.drawBoardContents(scene);
     if (scene.drag) {
       this.drawLanding(scene, scene.drag);
+    }
+    ctx.restore();
+
+    this.drawTray(scene);
+    if (scene.drag) {
       this.drawDragged(scene, scene.drag);
     }
     if (scene.returning) {
       this.drawDragged(scene, scene.returning);
     }
+
+    ctx.save();
+    ctx.translate(layout.frame, layout.frame);
     this.drawEffects(scene.theme, scene.patterns, now);
+    ctx.restore();
   }
 
-  private drawBoard(scene: Scene): void {
-    const { ctx, layout } = this;
-    const { theme, state } = scene;
-    ctx.fillStyle = theme.gridLine;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, layout.width, layout.width, layout.cell * 0.25);
-    ctx.fill();
+  private drawBlock(scene: Scene, colorIndex: number, x: number, y: number, size: number): void {
+    const sprite = this.sprites.block(scene.theme, colorIndex, size, scene.patterns);
+    this.ctx.drawImage(sprite, x, y, size, size);
+  }
 
+  private drawBoardContents(scene: Scene): void {
+    const { cell } = this.layout;
+    const { state } = scene;
     for (let row = 0; row < BOARD_SIZE; row++) {
       for (let col = 0; col < BOARD_SIZE; col++) {
         const value = state.board[cellIndex(row, col)] ?? 0;
-        const x = col * layout.cell;
-        const y = row * layout.cell;
-        if (value === 0) {
-          this.drawEmptyCell(theme, x, y, layout.cell);
-        } else {
-          this.drawBlock(theme, scene.patterns, value - 1, x, y, layout.cell);
+        if (value !== 0) {
+          this.drawBlock(scene, value - 1, col * cell, row * cell, cell);
         }
       }
     }
     for (const index of state.buds) {
-      const x = (index % BOARD_SIZE) * layout.cell;
-      const y = Math.floor(index / BOARD_SIZE) * layout.cell;
-      this.drawBud(theme, x, y, layout.cell);
+      this.drawBud(scene.theme, (index % BOARD_SIZE) * cell, Math.floor(index / BOARD_SIZE) * cell);
     }
   }
 
-  private drawEmptyCell(theme: Theme, x: number, y: number, size: number): void {
-    const inset = size * 0.06;
-    this.ctx.fillStyle = theme.emptyCell;
-    roundedRect(this.ctx, x + inset, y + inset, size - inset * 2, size * 0.18);
-    this.ctx.fill();
-  }
-
-  private drawBlock(
-    theme: Theme,
-    patterns: boolean,
-    colorIndex: number,
-    x: number,
-    y: number,
-    size: number,
-  ): void {
+  private drawBud(theme: Theme, x: number, y: number): void {
     const { ctx } = this;
-    const color = theme.blocks[colorIndex] ?? theme.text;
-    const inset = size * 0.06;
-    const inner = size - inset * 2;
-    const left = x + inset;
-    const top = y + inset;
-
-    ctx.save();
-    roundedRect(ctx, left, top, inner, inner * 0.2);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.clip();
-    ctx.fillStyle = shade(color, 0.35);
-    ctx.fillRect(left, top, inner, inner * 0.14);
-    ctx.fillStyle = shade(color, -0.12);
-    ctx.fillRect(left, top + inner * 0.86, inner, inner * 0.14);
-    if (patterns) {
-      this.drawPattern(colorIndex, shade(color, -0.4), left, top, inner);
-    }
-    ctx.restore();
-  }
-
-  /** One distinct mark per color, so colors can be told apart without seeing them. */
-  private drawPattern(colorIndex: number, color: string, x: number, y: number, size: number): void {
-    const { ctx } = this;
-    const mid = size / 2;
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = Math.max(1, size * 0.08);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    switch (colorIndex % 6) {
-      case 0:
-        ctx.arc(x + mid, y + mid, size * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-        return;
-      case 1:
-        ctx.moveTo(x + size * 0.25, y + mid);
-        ctx.lineTo(x + size * 0.75, y + mid);
-        break;
-      case 2:
-        ctx.moveTo(x + size * 0.3, y + size * 0.3);
-        ctx.lineTo(x + size * 0.7, y + size * 0.7);
-        ctx.moveTo(x + size * 0.7, y + size * 0.3);
-        ctx.lineTo(x + size * 0.3, y + size * 0.7);
-        break;
-      case 3:
-        ctx.arc(x + mid, y + mid, size * 0.2, 0, Math.PI * 2);
-        break;
-      case 4:
-        ctx.moveTo(x + mid, y + size * 0.25);
-        ctx.lineTo(x + mid, y + size * 0.75);
-        break;
-      default:
-        ctx.moveTo(x + mid, y + size * 0.28);
-        ctx.lineTo(x + size * 0.72, y + size * 0.68);
-        ctx.lineTo(x + size * 0.28, y + size * 0.68);
-        ctx.closePath();
-    }
-    ctx.stroke();
-  }
-
-  private drawBud(theme: Theme, x: number, y: number, size: number): void {
-    const { ctx } = this;
+    const size = this.layout.cell;
     const cx = x + size / 2;
     const cy = y + size / 2;
     ctx.fillStyle = theme.leaf;
@@ -346,7 +290,7 @@ export class GameRenderer {
     ctx.beginPath();
     ctx.ellipse(cx, cy - size * 0.02, size * 0.13, size * 0.18, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = shade(theme.bud, 0.4);
+    ctx.fillStyle = shade(theme.bud, 0.45);
     ctx.beginPath();
     ctx.ellipse(cx - size * 0.04, cy - size * 0.08, size * 0.04, size * 0.07, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -358,7 +302,7 @@ export class GameRenderer {
     const hiddenSlot = scene.drag?.slot ?? scene.returning?.slot ?? null;
 
     if (scene.pickingReplant) {
-      ctx.strokeStyle = theme.blocks[0] ?? theme.text;
+      ctx.strokeStyle = theme.accentDark;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 6]);
       state.tray.forEach((slot, i) => {
@@ -384,28 +328,20 @@ export class GameRenderer {
       const piece = getPiece(slot.pieceId);
       const origin = this.trayPieceOrigin(i, piece);
       ctx.globalAlpha = state.status === 'over' ? 0.45 : 1;
-      this.drawPiece(theme, scene.patterns, piece, slot.colorIndex, origin, layout.trayCell);
+      this.drawPiece(scene, piece, slot.colorIndex, origin, layout.trayCell);
       ctx.globalAlpha = 1;
     });
   }
 
   private drawPiece(
-    theme: Theme,
-    patterns: boolean,
+    scene: Scene,
     piece: Piece,
     colorIndex: number,
     origin: Point,
     cell: number,
   ): void {
     for (const [row, col] of piece.cells) {
-      this.drawBlock(
-        theme,
-        patterns,
-        colorIndex,
-        origin.x + col * cell,
-        origin.y + row * cell,
-        cell,
-      );
+      this.drawBlock(scene, colorIndex, origin.x + col * cell, origin.y + row * cell, cell);
     }
   }
 
@@ -418,12 +354,14 @@ export class GameRenderer {
     const piece = getPiece(slot.pieceId);
     const color = scene.theme.blocks[slot.colorIndex] ?? scene.theme.text;
     const inset = layout.cell * 0.06;
+    const size = layout.cell - inset * 2;
     ctx.fillStyle = color;
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.4;
     for (const [row, col] of piece.cells) {
       const x = (drag.landing.col + col) * layout.cell + inset;
       const y = (drag.landing.row + row) * layout.cell + inset;
-      roundedRect(ctx, x, y, layout.cell - inset * 2, layout.cell * 0.18);
+      ctx.beginPath();
+      ctx.roundRect(x, y, size, size, size * 0.22);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -435,15 +373,15 @@ export class GameRenderer {
       return;
     }
     const piece = getPiece(slot.pieceId);
-    this.drawPiece(scene.theme, scene.patterns, piece, slot.colorIndex, drag, this.layout.cell);
+    this.drawPiece(scene, piece, slot.colorIndex, drag, this.layout.cell);
   }
 
   private drawEffects(theme: Theme, patterns: boolean, now: number): void {
     for (const effect of this.effects) {
-      const progress = Math.min(1, Math.max(0, (now - effect.start) / effect.duration));
       if (now < effect.start) {
         continue;
       }
+      const progress = Math.min(1, (now - effect.start) / effect.duration);
       switch (effect.kind) {
         case 'clear':
           this.drawClear(theme, patterns, effect, progress);
@@ -467,9 +405,13 @@ export class GameRenderer {
     ctx.globalAlpha = 1 - progress;
     for (const { index, colorValue } of effect.cells) {
       const size = layout.cell * scale;
+      if (size < 1) {
+        continue;
+      }
       const x = (index % BOARD_SIZE) * layout.cell + (layout.cell - size) / 2;
       const y = Math.floor(index / BOARD_SIZE) * layout.cell + (layout.cell - size) / 2;
-      this.drawBlock(theme, patterns, colorValue - 1, x, y, size);
+      const sprite = this.sprites.block(theme, colorValue - 1, layout.cell, patterns);
+      ctx.drawImage(sprite, x, y, size, size);
     }
     ctx.globalAlpha = 1;
   }
@@ -516,25 +458,26 @@ export class GameRenderer {
   private drawFloatingText(theme: Theme, text: string, progress: number): void {
     const { ctx, layout } = this;
     const fontSize = Math.round(layout.cell * 0.55);
+    const width = layout.cell * BOARD_SIZE;
     const y = layout.cell * 1.2 - layout.cell * 0.6 * easeOut(progress);
     ctx.save();
     ctx.globalAlpha = progress < 0.75 ? 1 : (1 - progress) / 0.25;
-    ctx.font = `700 ${fontSize}px ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif`;
+    ctx.font = `800 ${fontSize}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const width = ctx.measureText(text).width + fontSize * 1.2;
+    const textWidth = ctx.measureText(text).width + fontSize * 1.2;
     ctx.fillStyle = theme.panel;
     ctx.beginPath();
     ctx.roundRect(
-      layout.width / 2 - width / 2,
+      width / 2 - textWidth / 2,
       y - fontSize * 0.8,
-      width,
+      textWidth,
       fontSize * 1.6,
       fontSize,
     );
     ctx.fill();
     ctx.fillStyle = theme.text;
-    ctx.fillText(text, layout.width / 2, y);
+    ctx.fillText(text, width / 2, y);
     ctx.restore();
   }
 }
