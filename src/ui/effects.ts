@@ -1,7 +1,9 @@
 import { BOARD_SIZE } from '../core/board';
 import type { MoveSummary } from '../core/game';
+import { BLOCKED, type TileHit, type TileKind } from '../core/tiles';
 import type { Theme } from '../theme';
 import type { SpriteCache } from './sprites';
+import { TILE_BURST_COLORS } from './tileArt';
 
 const FONT = '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif';
 const CONFETTI_COLORS = ['#F27BA5', '#F9C846', '#6CC86A', '#5AB0F0', '#A884E8', '#F79A4D'];
@@ -15,7 +17,20 @@ interface Timed {
 interface ClearEffect extends Timed {
   readonly kind: 'clear';
   readonly index: number;
-  readonly colorValue: number;
+  readonly value: number;
+  readonly tile: TileKind | null;
+}
+
+/** A collected flower floating up and away. */
+interface CollectEffect extends Timed {
+  readonly kind: 'collect';
+  readonly index: number;
+}
+
+/** The blast ring of a bee. */
+interface RingEffect extends Timed {
+  readonly kind: 'ring';
+  readonly index: number;
 }
 
 interface SweepEffect extends Timed {
@@ -27,7 +42,7 @@ interface SweepEffect extends Timed {
 /** Leaves, petals and confetti all fly the same way: launched, then pulled down. */
 interface ParticleEffect extends Timed {
   readonly kind: 'particle';
-  readonly shape: 'leaf' | 'petal' | 'confetti';
+  readonly shape: 'leaf' | 'petal' | 'confetti' | 'shard';
   readonly color: string;
   readonly x: number;
   readonly y: number;
@@ -56,13 +71,17 @@ interface BannerEffect extends Timed {
 }
 
 type Effect =
-  ClearEffect | SweepEffect | ParticleEffect | BloomEffect | PointsEffect | BannerEffect;
+  | ClearEffect
+  | CollectEffect
+  | RingEffect
+  | SweepEffect
+  | ParticleEffect
+  | BloomEffect
+  | PointsEffect
+  | BannerEffect;
 
 export interface MoveEffectInput {
   readonly move: MoveSummary;
-  /** Board values (color + 1) of the cleared cells, in the same order as `move.clearedCells`. */
-  readonly clearedColorValues: readonly number[];
-  readonly placedColorIndex: number;
   readonly pointsText: string | null;
   readonly praise: string | null;
   readonly comboText: string | null;
@@ -146,6 +165,9 @@ export class EffectLayer {
   addMove(input: MoveEffectInput): void {
     const { move, now, reducedMotion } = input;
     this.placed = move.placedCells.filter((index) => !move.clearedCells.includes(index));
+    if (move.grownWeed !== null) {
+      this.placed = [...this.placed, move.grownWeed];
+    }
     this.placedAt = reducedMotion ? -Infinity : now;
     if (input.shake && !reducedMotion) {
       this.shakeAt = now;
@@ -205,23 +227,65 @@ export class EffectLayer {
     for (const col of cols) {
       this.effects.push({ kind: 'sweep', line: col, vertical: true, start: now, duration: 260 });
     }
-    move.clearedCells.forEach((index, i) => {
-      const row = Math.floor(index / BOARD_SIZE);
-      const col = index % BOARD_SIZE;
+    for (const hit of move.hits) {
+      const row = Math.floor(hit.index / BOARD_SIZE);
+      const col = hit.index % BOARD_SIZE;
       const along = Math.min(rows.includes(row) ? col : 99, cols.includes(col) ? row : 99);
-      const delay = reducedMotion ? 0 : along * 22;
-      const colorValue = input.clearedColorValues[i] ?? 1;
-      this.effects.push({
-        kind: 'clear',
-        index,
-        colorValue,
-        start: now + delay,
-        duration: reducedMotion ? 120 : 260,
-      });
-      if (!reducedMotion) {
-        this.addBurst(index, colorValue, now + delay);
-      }
+      const delay = reducedMotion ? 0 : along === 99 ? 200 : along * 22;
+      this.addHit(hit, now + delay, reducedMotion);
+    }
+  }
+
+  private addHit(hit: TileHit, start: number, reducedMotion: boolean): void {
+    const { index, tile, outcome, value } = hit;
+    if (tile && !reducedMotion) {
+      this.addShards(index, TILE_BURST_COLORS[tile], outcome === 'removed' ? 5 : 3, start);
+    }
+    if (outcome !== 'removed') {
+      return;
+    }
+    this.effects.push({
+      kind: 'clear',
+      index,
+      value,
+      tile,
+      start,
+      duration: reducedMotion ? 120 : 260,
     });
+    if (!reducedMotion && value !== BLOCKED) {
+      this.addBurst(index, value, start);
+    }
+    if (tile === 'flower') {
+      this.effects.push({ kind: 'collect', index, start, duration: reducedMotion ? 400 : 800 });
+    } else if (tile === 'bee') {
+      this.effects.push({ kind: 'ring', index, start, duration: 450 });
+    } else if (tile === 'goldenSeed') {
+      const x = ((index % BOARD_SIZE) + 0.5) * this.cell;
+      const y = Math.floor(index / BOARD_SIZE) * this.cell;
+      this.effects.push({ kind: 'points', text: '+5', x, y, start, duration: 900 });
+    }
+  }
+
+  private addShards(index: number, colors: readonly string[], count: number, start: number) {
+    const x = ((index % BOARD_SIZE) + 0.5) * this.cell;
+    const y = (Math.floor(index / BOARD_SIZE) + 0.5) * this.cell;
+    const speed = this.cell * 0.0045;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      this.effects.push({
+        kind: 'particle',
+        shape: 'shard',
+        color: colors[i % colors.length] ?? '#FFFFFF',
+        x,
+        y,
+        vx: Math.cos(angle) * speed * (0.5 + Math.random()),
+        vy: Math.sin(angle) * speed * (0.5 + Math.random()) - speed * 0.6,
+        spin: (Math.random() - 0.5) * 0.03,
+        size: this.cell * (0.08 + Math.random() * 0.06),
+        start,
+        duration: 600 + Math.random() * 200,
+      });
+    }
   }
 
   private addBurst(index: number, colorValue: number, start: number): void {
@@ -283,6 +347,12 @@ export class EffectLayer {
         case 'clear':
           this.drawClear(ctx, theme, patterns, effect, progress);
           break;
+        case 'collect':
+          this.drawCollect(ctx, effect, progress);
+          break;
+        case 'ring':
+          this.drawRing(ctx, effect, progress);
+          break;
         case 'sweep':
           this.drawSweep(ctx, effect, progress);
           break;
@@ -321,14 +391,38 @@ export class EffectLayer {
     const x = (effect.index % BOARD_SIZE) * cell + (cell - size) / 2;
     const y = Math.floor(effect.index / BOARD_SIZE) * cell + (cell - size) / 2;
     ctx.globalAlpha = 1 - progress * progress;
-    ctx.drawImage(
-      this.sprites.block(theme, effect.colorValue - 1, cell, patterns),
-      x,
-      y,
-      size,
-      size,
-    );
+    if (effect.value !== BLOCKED) {
+      ctx.drawImage(this.sprites.block(theme, effect.value - 1, cell, patterns), x, y, size, size);
+    }
+    if (effect.tile && effect.tile !== 'flower') {
+      ctx.drawImage(this.sprites.tile(effect.tile, cell, true), x, y, size, size);
+    }
     ctx.globalAlpha = 1;
+  }
+
+  private drawCollect(ctx: CanvasRenderingContext2D, effect: CollectEffect, progress: number) {
+    const cell = this.cell;
+    const rise = easeOut(progress);
+    const size = cell * (1 + 0.4 * Math.sin(progress * Math.PI));
+    const x = (effect.index % BOARD_SIZE) * cell + (cell - size) / 2;
+    const y = Math.floor(effect.index / BOARD_SIZE) * cell + (cell - size) / 2 - rise * cell * 2.4;
+    ctx.globalAlpha = progress < 0.7 ? 1 : (1 - progress) / 0.3;
+    ctx.drawImage(this.sprites.tile('flower', cell), x, y, size, size);
+    ctx.globalAlpha = 1;
+  }
+
+  private drawRing(ctx: CanvasRenderingContext2D, effect: RingEffect, progress: number) {
+    const cell = this.cell;
+    const cx = ((effect.index % BOARD_SIZE) + 0.5) * cell;
+    const cy = (Math.floor(effect.index / BOARD_SIZE) + 0.5) * cell;
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    ctx.strokeStyle = '#F9C846';
+    ctx.lineWidth = cell * 0.18 * (1 - progress) + 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, cell * 1.6 * easeOut(progress), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private drawSweep(ctx: CanvasRenderingContext2D, effect: SweepEffect, progress: number): void {
@@ -379,6 +473,11 @@ export class EffectLayer {
     ctx.beginPath();
     if (effect.shape === 'confetti') {
       ctx.rect(-effect.size / 2, -effect.size / 4, effect.size, effect.size / 2);
+    } else if (effect.shape === 'shard') {
+      ctx.moveTo(0, -effect.size);
+      ctx.lineTo(effect.size * 0.8, effect.size * 0.6);
+      ctx.lineTo(-effect.size * 0.7, effect.size * 0.5);
+      ctx.closePath();
     } else {
       ctx.ellipse(0, 0, effect.size, effect.size * 0.5, 0.6, 0, Math.PI * 2);
     }

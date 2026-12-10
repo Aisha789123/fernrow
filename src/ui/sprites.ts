@@ -1,5 +1,7 @@
 import { BOARD_SIZE } from '../core/board';
+import type { TileKind } from '../core/tiles';
 import { shade, type Theme } from '../theme';
+import { drawTile } from './tileArt';
 
 /** Sizes of the board and tray, in CSS pixels, as the renderer lays them out. */
 export interface BoardGeometry {
@@ -249,6 +251,18 @@ export class SpriteCache {
         const inset = size * 0.05;
         drawPattern(ctx, colorIndex, shade(color, -0.45), inset, inset, size - inset * 2);
       }
+      sprite = canvas;
+      this.blocks.set(key, sprite);
+    }
+    return sprite;
+  }
+
+  tile(kind: TileKind, size: number, cracked = false): HTMLCanvasElement {
+    const key = `tile|${kind}|${cracked}|${Math.round(size * 4)}`;
+    let sprite = this.blocks.get(key);
+    if (!sprite) {
+      const { canvas, ctx } = createCanvas(size, size, this.ratio);
+      drawTile(ctx, kind, 0, 0, size, cracked);
       sprite = canvas;
       this.blocks.set(key, sprite);
     }

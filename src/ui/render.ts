@@ -1,6 +1,7 @@
 import { BOARD_SIZE, cellIndex } from '../core/board';
-import { type GameState, TRAY_SIZE } from '../core/game';
+import { type GameState, TRAY_SIZE, type TrayPiece } from '../core/game';
 import { getPiece, type Piece, pieceSize } from '../core/pieces';
+import { BLOCKED, type Tile } from '../core/tiles';
 import { shade, type Theme } from '../theme';
 import { EffectLayer, type MoveEffectInput } from './effects';
 import { SpriteCache } from './sprites';
@@ -193,6 +194,24 @@ export class GameRenderer {
     this.ctx.drawImage(sprite, x, y, size, size);
   }
 
+  /** A board cell: a block, a block with a tile on it, or a stone or weed on its own. */
+  private drawCell(
+    scene: Scene,
+    value: number,
+    tile: Tile | null,
+    x: number,
+    y: number,
+    size: number,
+  ): void {
+    if (value !== BLOCKED) {
+      this.drawBlock(scene, value - 1, x, y, size);
+    }
+    if (tile) {
+      const cracked = tile.kind === 'stone' && tile.cracked;
+      this.ctx.drawImage(this.sprites.tile(tile.kind, size, cracked), x, y, size, size);
+    }
+  }
+
   private drawBoardContents(scene: Scene, now: number): void {
     const { cell } = this.layout;
     const { state } = scene;
@@ -203,7 +222,8 @@ export class GameRenderer {
         if (value !== 0) {
           const size = cell * this.effects.placeScale(index, now);
           const offset = (cell - size) / 2;
-          this.drawBlock(scene, value - 1, col * cell + offset, row * cell + offset, size);
+          const tile = state.tiles[index] ?? null;
+          this.drawCell(scene, value, tile, col * cell + offset, row * cell + offset, size);
         }
       }
     }
@@ -275,7 +295,7 @@ export class GameRenderer {
       ctx.scale(scale, scale);
       ctx.translate(-centerX, -centerY);
       ctx.globalAlpha = state.status === 'over' ? 0.45 : 1;
-      this.drawPiece(scene, piece, slot.colorIndex, origin, layout.trayCell);
+      this.drawPiece(scene, piece, slot.colorIndex, origin, layout.trayCell, slot.tile);
       ctx.restore();
     });
   }
@@ -286,10 +306,16 @@ export class GameRenderer {
     colorIndex: number,
     origin: Point,
     cell: number,
+    tile?: TrayPiece['tile'],
   ): void {
-    for (const [row, col] of piece.cells) {
-      this.drawBlock(scene, colorIndex, origin.x + col * cell, origin.y + row * cell, cell);
-    }
+    piece.cells.forEach(([row, col], i) => {
+      const x = origin.x + col * cell;
+      const y = origin.y + row * cell;
+      this.drawBlock(scene, colorIndex, x, y, cell);
+      if (tile && tile.cell === i) {
+        this.ctx.drawImage(this.sprites.tile(tile.kind, cell), x, y, cell, cell);
+      }
+    });
   }
 
   private drawLanding(scene: Scene, drag: DragView): void {
@@ -320,6 +346,6 @@ export class GameRenderer {
       return;
     }
     const piece = getPiece(slot.pieceId);
-    this.drawPiece(scene, piece, slot.colorIndex, drag, this.layout.cell);
+    this.drawPiece(scene, piece, slot.colorIndex, drag, this.layout.cell, slot.tile);
   }
 }

@@ -5,7 +5,7 @@
 - [x] V0 – Engels als standaard en voorbereiding
 - [x] V1 – Nieuwe look
 - [x] V2 – Voelt fijn bij elke zet
-- [ ] V3 – Speciale tegels (logica)
+- [x] V3 – Speciale tegels (logica)
 - [ ] V4 – Levels: de motor
 - [ ] V5 – Levels: 60 levels in 3 tuinen
 - [ ] V6 – Tuinreis-kaart
@@ -32,6 +32,10 @@ Het spel heeft een nieuwe, warme look: een zachte lucht-verloop (overdag lichtbl
 
 Elke zet heeft nu beweging: blokjes ploffen neer (indrukken en terugveren), een gewiste lijn krijgt een witte veeg, de vakjes springen weg als blaadjes en bloemblaadjes, en er zweeft een "+80" omhoog. Grote zetten krijgen een lof-woord (Nice!, Great!, Blooming!, Perfect Garden!), een leeg bord geeft +500 punten, confetti en een fanfare, en bij 3+ lijnen schudt het bord (niet bij reduced motion) en trilt de telefoon als dat kan. Er is een combo-meter boven de plantenbak, nieuwe blokjes springen met een pop in de bak, en het eindscherm toont hoe dichtbij je beste score was met een balkje. `core/dealer.ts` geeft op een voller bord vaker blokjes die passen of een lijn afmaken, en garandeert dat er minstens één past als dat kan (met tests). Volgende stap: V3, speciale tegels.
 
+### V3 – Speciale tegels (logica)
+
+Het raster heeft nu naast kleuren ook tegels (`core/tiles.ts`): bloemen (verzamelen bij wissen), stenen (eerst barsten, dan weg), ijs (eerst smelten, dan weg), onkruid (groeit na 4 zetten zonder lijn naar een leeg buurvakje), bijen (wissen ook de 8 vakjes eromheen, ook kettingreacties) en gouden zaadjes (+5 zaadjes). Blokjes in de bak kunnen een bloem, bij of gouden zaadje dragen, met instelbare kansen. `game.ts` houdt per potje bij wat er verzameld is, zodat levels daar doelen op kunnen zetten. Elke tegel is zelf getekend en heeft een eigen verdwijn-animatie (scherven, een bloem die wegzweeft, een bijen-schokgolf, "+5"), en alles staat in tests. Volgende stap: V4, de level-motor.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -48,6 +52,11 @@ Elke zet heeft nu beweging: blokjes ploffen neer (indrukken en terugveren), een 
 - **Slimme verdeler niet in de dagpuzzel (V2):** de dagpuzzel moet voor iedereen dezelfde blokjes geven. De slimme verdeler kijkt naar het bord van de speler, dus de dagpuzzel gebruikt de gewone verdeling.
 - **"So close!" (V2):** wie binnen 25% van de beste score eindigt, ziet "So close! Only N points to your best"; verder weg staat er "N points to your best". Het balkje staat er altijd als er al een beste score is.
 - **Effecten zonder afval (V2):** deeltjes rekenen hun positie uit vanaf hun starttijd; per frame worden geen nieuwe objecten gemaakt.
+
+- **Stenen en onkruid op het bord (V3):** een vakje met steen of onkruid krijgt de waarde `BLOCKED` (7): het telt als vol voor lijnen en je kunt er niets op zetten, maar het heeft geen blokkleur.
+- **Wat een bij raakt (V3):** de 8 vakjes rond een bij worden "geraakt" zoals bij een gewone wis: een steen barst, ijs smelt, een andere bij gaat ook af. Elk extra vakje dat een bij wegveegt geeft 10 punten.
+- **Onkruid-teller (V3):** elke zet zonder lijn telt op; bij 4 groeit er één onkruid en begint de teller opnieuw. Een zet met een lijn zet de teller op 0. Onkruid groeit nooit op een bloeiknop.
+- **Eén tegel per vakje (V3):** een vakje heeft hooguit één tegel; ijs zit altijd om een gekleurd blokje heen.
 
 ## Open problemen
 

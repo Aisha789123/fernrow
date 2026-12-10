@@ -128,16 +128,11 @@ export class GameSession {
       return;
     }
     const move = next.lastMove;
-    const clearedColors = move.clearedCells.map((index) =>
-      move.placedCells.includes(index) ? trayPiece.colorIndex + 1 : (previous.board[index] ?? 0),
-    );
     const lines = lineCount(move.lines);
     const praise = praiseFor(lines, move.perfectClear);
     const now = performance.now();
     this.renderer.addMove({
       move,
-      clearedColorValues: clearedColors,
-      placedColorIndex: trayPiece.colorIndex,
       pointsText: move.linePoints > 0 ? `+${formatNumber(move.linePoints)}` : null,
       praise: praise ? t(PRAISE_TEXT[praise]) : null,
       comboText: lines > 0 && move.combo >= 2 ? t('combo', { combo: move.combo }) : null,
