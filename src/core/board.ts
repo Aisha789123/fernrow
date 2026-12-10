@@ -74,3 +74,14 @@ export function fitsAnywhere(board: Board, piece: Piece): boolean {
     range(BOARD_SIZE).some((col) => canPlace(board, piece, row, col)),
   );
 }
+
+export function lineCount(lines: Lines): number {
+  return lines.rows.length + lines.cols.length;
+}
+
+/** The cells a clear removes; a cell where a row and column cross is counted once. */
+export function cellsInLines(lines: Lines): number[] {
+  return range(BOARD_SIZE * BOARD_SIZE).filter(
+    (i) => lines.rows.includes(Math.floor(i / BOARD_SIZE)) || lines.cols.includes(i % BOARD_SIZE),
+  );
+}

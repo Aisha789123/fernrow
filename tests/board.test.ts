@@ -4,10 +4,12 @@ import {
   type Board,
   canPlace,
   cellIndex,
+  cellsInLines,
   clearLines,
   createBoard,
   findFullLines,
   fitsAnywhere,
+  lineCount,
   place,
 } from '../src/core/board';
 import { getPiece } from '../src/core/pieces';
@@ -177,5 +179,23 @@ describe('fitsAnywhere', () => {
 
   it('says no on a full board', () => {
     expect(fitsAnywhere(fillAllExcept([]), single)).toBe(false);
+  });
+});
+
+describe('lineCount', () => {
+  it('adds rows and columns', () => {
+    expect(lineCount({ rows: [1, 2], cols: [5] })).toBe(3);
+    expect(lineCount({ rows: [], cols: [] })).toBe(0);
+  });
+});
+
+describe('cellsInLines', () => {
+  it('lists the 8 cells of a row', () => {
+    expect(cellsInLines({ rows: [1], cols: [] })).toEqual([8, 9, 10, 11, 12, 13, 14, 15]);
+  });
+
+  it('counts the crossing of a row and a column once', () => {
+    expect(cellsInLines({ rows: [0], cols: [0] })).toHaveLength(15);
+    expect(cellsInLines({ rows: [0, 1], cols: [] })).toHaveLength(16);
   });
 });

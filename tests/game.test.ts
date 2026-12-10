@@ -8,6 +8,7 @@ import {
   type GameState,
   placeFromTray,
   replant,
+  seedsEarned,
   trayPieces,
   TRAY_SIZE,
 } from '../src/core/game';
@@ -237,5 +238,120 @@ describe('trayPieces', () => {
       tray: [{ pieceId: 'single-0', colorIndex: 0 }, null, { pieceId: 't-0', colorIndex: 2 }],
     });
     expect(trayPieces(game).map((piece) => piece.id)).toEqual(['single-0', 't-0']);
+  });
+});
+
+function rowAlmostFull(row: number, openCol: number): Board {
+  return createBoard().map((_, i) => (Math.floor(i / 8) === row && i % 8 !== openCol ? 1 : 0));
+}
+
+const singleTray = [
+  { pieceId: 'single-0', colorIndex: 0 },
+  { pieceId: 'single-0', colorIndex: 1 },
+  { pieceId: 'single-0', colorIndex: 2 },
+];
+
+describe('scoring in a game', () => {
+  it('gives one point per placed cell', () => {
+    const game = gameWith({
+      tray: [{ pieceId: 'square2-0', colorIndex: 0 }, null, null],
+      buds: [],
+    });
+    const next = placeFromTray(game, 0, 4, 4);
+    expect(next.score - game.score).toBe(4);
+  });
+
+  it('gives 81 points and a seed for a single that finishes a row', () => {
+    const game = gameWith({ board: rowAlmostFull(2, 5), tray: singleTray, buds: [] });
+    const next = placeFromTray(game, 0, 2, 5);
+    expect(next.score).toBe(81);
+    expect(next.seeds).toBe(1);
+    expect(next.combo).toBe(1);
+    expect(next.linesCleared).toBe(1);
+    expect(next.lastMove?.clearedCells).toHaveLength(8);
+    expect(next.lastMove?.lines).toEqual({ rows: [2], cols: [] });
+  });
+
+  it('gives 301 points for a row and a column at once', () => {
+    const board = createBoard().map((_, i) =>
+      (Math.floor(i / 8) === 0 || i % 8 === 0) && i !== 0 ? 1 : 0,
+    );
+    const game = gameWith({ board, tray: singleTray, buds: [] });
+    const next = placeFromTray(game, 0, 0, 0);
+    expect(next.score).toBe(301);
+    expect(next.seeds).toBe(2);
+  });
+
+  it('builds a combo over moves and resets it after three empty moves', () => {
+    let game = gameWith({ board: rowAlmostFull(0, 0), tray: singleTray, buds: [] });
+    game = placeFromTray(game, 0, 0, 0);
+    game = { ...game, board: rowAlmostFull(1, 0) };
+    game = placeFromTray(game, 1, 1, 0);
+    expect(game.combo).toBe(2);
+    expect(game.score).toBe(81 + 121);
+
+    game = placeFromTray(game, 2, 5, 5);
+    expect(game.combo).toBe(2);
+    game = { ...game, tray: singleTray };
+    game = placeFromTray(game, 0, 6, 6);
+    game = placeFromTray(game, 1, 7, 7);
+    expect(game.combo).toBe(0);
+  });
+});
+
+describe('buds', () => {
+  it('blooms when its cell is cleared and gives two extra seeds', () => {
+    const budCell = cellIndex(3, 4);
+    const game = gameWith({ board: rowAlmostFull(3, 0), tray: singleTray, buds: [budCell] });
+    const next = placeFromTray(game, 0, 3, 0);
+    expect(next.buds).toEqual([]);
+    expect(next.lastMove?.bloomedBuds).toEqual([budCell]);
+    expect(next.seeds).toBe(1 + 2);
+  });
+
+  it('stays when a piece is placed on top of it', () => {
+    const budCell = cellIndex(5, 5);
+    const game = gameWith({ tray: singleTray, buds: [budCell] });
+    const next = placeFromTray(game, 0, 5, 5);
+    expect(next.buds).toEqual([budCell]);
+  });
+
+  it('appears on about one in five deals', () => {
+    let withBud = 0;
+    for (let seed = 0; seed < 1000; seed++) {
+      withBud += createGame({ seed }).buds.length;
+    }
+    expect(withBud / 1000).toBeGreaterThan(0.15);
+    expect(withBud / 1000).toBeLessThan(0.25);
+  });
+
+  it('only appears on an empty cell and never more than two at once', () => {
+    for (let seed = 0; seed < 100; seed++) {
+      let state = createGame({ seed });
+      for (let turn = 0; turn < 30 && state.status === 'playing'; turn++) {
+        const before = state.buds;
+        const slot = state.tray.findIndex(
+          (current, index) => current !== null && anyFitsInSlot(state, index),
+        );
+        const [row, col] = firstFreeSpot(state, slot);
+        state = placeFromTray(state, slot, row, col);
+        expect(state.buds.length).toBeLessThanOrEqual(2);
+        for (const bud of state.buds.filter((cell) => !before.includes(cell))) {
+          expect(state.board[bud]).toBe(0);
+        }
+      }
+    }
+  });
+
+  it('is the same for everyone with the same seed', () => {
+    expect(playTurns(2026, 15).buds).toEqual(playTurns(2026, 15).buds);
+  });
+});
+
+describe('seedsEarned', () => {
+  it('adds one seed per 500 points once the game is over', () => {
+    const game = gameWith({ score: 1240, seeds: 9 });
+    expect(seedsEarned(game)).toBe(9);
+    expect(seedsEarned(endGame(game))).toBe(11);
   });
 });

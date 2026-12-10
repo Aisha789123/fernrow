@@ -1,1 +1,41 @@
-export {};
+export const MAX_COMBO_MULTIPLIER = 4;
+export const MOVES_BEFORE_COMBO_RESET = 3;
+export const SEEDS_PER_LINE = 1;
+export const SEEDS_PER_BLOOM = 2;
+export const POINTS_PER_BONUS_SEED = 500;
+
+export interface ComboState {
+  readonly combo: number;
+  readonly movesWithoutClear: number;
+}
+
+export function placementPoints(cellCount: number): number {
+  return cellCount;
+}
+
+export function comboMultiplier(combo: number): number {
+  if (combo <= 1) {
+    return 1;
+  }
+  return Math.min(MAX_COMBO_MULTIPLIER, 1 + 0.5 * (combo - 1));
+}
+
+/** `combo` is the combo after this move has been counted. */
+export function linePoints(clearedCells: number, lines: number, combo: number): number {
+  return Math.round(10 * clearedCells * lines * comboMultiplier(combo));
+}
+
+export function nextCombo(state: ComboState, linesCleared: number): ComboState {
+  if (linesCleared > 0) {
+    return { combo: state.combo + 1, movesWithoutClear: 0 };
+  }
+  const movesWithoutClear = state.movesWithoutClear + 1;
+  return {
+    combo: movesWithoutClear >= MOVES_BEFORE_COMBO_RESET ? 0 : state.combo,
+    movesWithoutClear,
+  };
+}
+
+export function endBonusSeeds(score: number): number {
+  return Math.floor(score / POINTS_PER_BONUS_SEED);
+}

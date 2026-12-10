@@ -5,7 +5,7 @@
 - [x] M0 – Project opzetten
 - [x] M1 – Raster en blokvormen
 - [x] M2 – Willekeur en het potje
-- [ ] M3 – Punten, combo's, zaadjes en bloeiknoppen
+- [x] M3 – Punten, combo's, zaadjes en bloeiknoppen
 - [ ] M4 – Tekenen
 - [ ] M5 – Slepen en spelen
 - [ ] M6 – Verplanten en opslaan
@@ -30,11 +30,18 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 
 `core/rng.ts` heeft een seedbare mulberry32-generator met een opvraagbare toestand, een FNV-1a string-hash, `randomInt` en `pickWeighted`. `core/game.ts` houdt een potje bij als gewone data (raster, bak van 3, toestand van de generator) en heeft `createGame`, `placeFromTray`, `replant` en `endGame`; na elke zet wordt gekeken of er nog iets past. Tests laten zien dat dezelfde seed hetzelfde potje geeft en dat vastlopen en game over goed werken. Volgende stap: M3, punten, combo's, zaadjes en bloeiknoppen.
 
+### M3 – Punten, combo's, zaadjes en bloeiknoppen
+
+`core/scoring.ts` rekent punten per vakje, lijnpunten (`10 × vakjes × lijnen`), de combo-vermenigvuldiger (maximaal × 4), het terugvallen van de combo na 3 zetten zonder lijn en de eindbonus van 1 zaadje per 500 punten. `game.ts` houdt nu score, combo, zaadjes, bloeiknoppen en gewiste lijnen bij, en geeft per zet een `lastMove` mee zodat het scherm kan animeren. Alle voorbeelden uit het bouwplan staan in de tests, ook de combo-grens en het maximum. Volgende stap: M4, het tekenen van raster, blokjes, bak en scorebalk.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
 - **Status `stuck` (M2):** past er niets meer en is verplanten nog niet gebruikt, dan krijgt het potje de status `stuck`. De speler kan dan verplanten of stoppen (`endGame`).
 - **Daglimiet in het potje (M2):** `createGame` krijgt een optionele `pieceLimit`; de dagpuzzel gebruikt 45.
+- **Combo-teller (M3):** de eerste zet met een lijn geeft combo 1 (× 1), de tweede combo 2 (× 1,5), enzovoort; vanaf combo 7 is het × 4.
+- **Bloeiknoppen (M3):** er wordt ook bij het allereerste uitdelen gekeken of er een knop komt. Een knop komt alleen op een leeg vakje dat nog geen knop heeft.
+- **Eindbonus (M3):** de zaadjes uit lijnen en knoppen staan in `seeds`; `seedsEarned` telt daar de eindbonus bij op zodra het potje voorbij is, zodat die nooit dubbel geteld wordt.
 
 ## Open problemen
 
