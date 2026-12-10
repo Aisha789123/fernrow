@@ -6,7 +6,7 @@
 - [x] V1 – Nieuwe look
 - [x] V2 – Voelt fijn bij elke zet
 - [x] V3 – Speciale tegels (logica)
-- [ ] V4 – Levels: de motor
+- [x] V4 – Levels: de motor
 - [ ] V5 – Levels: 60 levels in 3 tuinen
 - [ ] V6 – Tuinreis-kaart
 - [ ] V7 – Power-ups (tuingereedschap)
@@ -36,6 +36,10 @@ Elke zet heeft nu beweging: blokjes ploffen neer (indrukken en terugveren), een 
 
 Het raster heeft nu naast kleuren ook tegels (`core/tiles.ts`): bloemen (verzamelen bij wissen), stenen (eerst barsten, dan weg), ijs (eerst smelten, dan weg), onkruid (groeit na 4 zetten zonder lijn naar een leeg buurvakje), bijen (wissen ook de 8 vakjes eromheen, ook kettingreacties) en gouden zaadjes (+5 zaadjes). Blokjes in de bak kunnen een bloem, bij of gouden zaadje dragen, met instelbare kansen. `game.ts` houdt per potje bij wat er verzameld is, zodat levels daar doelen op kunnen zetten. Elke tegel is zelf getekend en heeft een eigen verdwijn-animatie (scherven, een bloem die wegzweeft, een bijen-schokgolf, "+5"), en alles staat in tests. Volgende stap: V4, de level-motor.
 
+### V4 – Levels: de motor
+
+`core/level.ts` is de level-motor: een `LevelDefinition` met zetten, doelen en een startbord dat als 8 regels tekst wordt beschreven (`.` leeg, `S` steen, `I` ijs, `W` onkruid, `F` bloem, enzovoort). Doeltypes: verzamel N bloemen, wis N lijnen, haal X punten, breek alle stenen, smelt al het ijs, haal al het onkruid weg. Een level is gewonnen als alle doelen gehaald zijn en verloren als de zetten op zijn of er niets meer past; sterren gaan op 25% en 50% van de zetten over, en na verliezen kan één keer +5 zetten. Alles staat in tests. Volgende stap: V5, de 60 levels in 3 tuinen.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -57,6 +61,10 @@ Het raster heeft nu naast kleuren ook tegels (`core/tiles.ts`): bloemen (verzame
 - **Wat een bij raakt (V3):** de 8 vakjes rond een bij worden "geraakt" zoals bij een gewone wis: een steen barst, ijs smelt, een andere bij gaat ook af. Elk extra vakje dat een bij wegveegt geeft 10 punten.
 - **Onkruid-teller (V3):** elke zet zonder lijn telt op; bij 4 groeit er één onkruid en begint de teller opnieuw. Een zet met een lijn zet de teller op 0. Onkruid groeit nooit op een bloeiknop.
 - **Eén tegel per vakje (V3):** een vakje heeft hooguit één tegel; ijs zit altijd om een gekleurd blokje heen.
+
+- **Doelvoortgang als "nog te gaan" (V4):** elk doel geeft terug hoeveel er nog nodig is (bloemen, lijnen, punten, of tegels die nog op het bord liggen). Zo werkt "al het onkruid weg" ook als er onkruid bijgroeit.
+- **Nieuwe seed per poging (V4):** een level heeft een vast startbord, maar elke poging krijgt een andere seed, zodat "Try again" andere blokjes geeft.
+- **Power-ups kosten geen zet (V4):** alleen een neergezet blokje telt als zet; power-ups (V7) gebruiken `updateLevelGame`.
 
 ## Open problemen
 
