@@ -13,7 +13,7 @@
 - [x] M8 – Tuin
 - [x] M9 – Geluid, instellingen en toegankelijkheid
 - [x] M10 – Website als app (PWA)
-- [ ] M11 – Capacitor voor Android en iPhone
+- [x] M11 – Capacitor voor Android en iPhone
 - [ ] M12 – Afronden
 
 ## Logboek
@@ -62,6 +62,10 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 
 `public/manifest.webmanifest` maakt Fernrow installeerbaar (naam, themakleuren, staand scherm) met `icon.svg` en een extra `icon-maskable.svg`, beide zelf getekend: een blaadje op een vakje. Een eigen service worker (`public/sw.js`) zet bij het eerste bezoek de pagina en de gebouwde bestanden in de cache; pagina's komen eerst van het netwerk (zodat updates binnenkomen), de rest uit de cache. In headless Chrome getest: na één bezoek de server helemaal uitgezet, herladen, en het startscherm en het spel werken nog. Volgende stap: M11, Capacitor voor Android en iPhone.
 
+### M11 – Capacitor voor Android en iPhone
+
+Capacitor is toegevoegd met app-naam `Fernrow` en app-id `com.fernrow.app` (aan te passen in `capacitor.config.ts` en in de map `android/` voordat je publiceert), en `npx cap add android` heeft het Android-project gemaakt. `npm run app:sync` bouwt de website en zet hem met `npx cap sync` in de app. De standaard Capacitor-iconen en -splashafbeeldingen zijn vervangen door het eigen blaadje als vector-tekening, en in de app wordt geen service worker gebruikt omdat alle bestanden al op het toestel staan. Volgende stap: M12, alles nalopen en de README afmaken.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -92,7 +96,11 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 - **Service worker leest `index.html` (M10):** omdat de bestandsnamen na het bouwen een hash krijgen, haalt de service worker bij installatie `index.html` op en zet hij de bestanden die daarin staan in de cache. Zo is er geen extra bouwstap of plugin nodig.
 - **`ignoreVary` (M10):** zonder deze optie vond de cache de script- en stylebestanden offline niet terug, omdat die met `crossorigin` worden geladen. Gevonden tijdens het testen.
 - **Geen PNG-icoon voor iOS (M10):** iOS gebruikt voor "Zet op beginscherm" alleen een PNG als `apple-touch-icon`. Er staan bewust geen afbeeldingsbestanden in het project; iOS maakt dan zelf een schermafbeelding als icoon. Voor de App Store-versie maakt Capacitor/Xcode later wel de juiste iconen.
+- **Eigen Android-icoon en -splash (M11):** de PNG's van het Capacitor-sjabloon (met het Capacitor-logo) zijn verwijderd. Omdat de app minimaal Android 8 (API 26) vraagt, is een adaptief icoon met vector-tekeningen genoeg; er zijn geen afbeeldingsbestanden nodig.
+- **Geen service worker in de app (M11):** `main.ts` registreert de service worker alleen op de website (`Capacitor.isNativePlatform()` is dan onwaar).
 
 ## Open problemen
 
-Geen.
+- **Android-app bouwen lukt hier niet (M11):** op deze computer staat wel een JDK (`C:\Program Files\Android\openjdk\jdk-21.0.8`), maar geen Android SDK of Android Studio. Het Android-project is klaar; installeer Android Studio, open de map `android/` (of draai `npx cap open android`) en bouw daar. Dit is geen fout in het project.
+- **iOS nog niet toegevoegd (M11):** dit is een Windows-computer. Doe op een Mac `npm install @capacitor/ios`, `npx cap add ios` en `npm run app:sync`, en open het project in Xcode.
+- **Melding van `npm audit` over `tar` (M11):** `@capacitor/cli` 9.1.1 gebruikt `tar` 7.x, en de oplossing zit pas in `tar` 8. Het gaat om een ontwikkeltool die alleen Capacitor's eigen sjablonen uitpakt; niets daarvan komt in het spel. `npm audit fix` kan het niet oplossen zolang Capacitor `tar` 7 vraagt; kijk bij een volgende Capacitor-versie of de melding weg is.

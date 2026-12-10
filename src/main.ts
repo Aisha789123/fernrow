@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { playComboChime, playLineChime, playPlop, setSoundEnabled } from './audio';
 import { lineCount } from './core/board';
 import { createDailyGame, dailyResultFrom, isFirstResultOfDay } from './core/daily';
@@ -290,7 +291,8 @@ if (root) {
   showStart(root);
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// The app version already has every file on the device, so only the website needs a service worker.
+if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined);
   });

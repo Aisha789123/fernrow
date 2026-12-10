@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fernrow leaf on a tile, drawn on the same 64-unit grid as public/icon-maskable.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:scaleX="1.6875" android:scaleY="1.6875">
+        <path
+            android:fillColor="#FBF7EF"
+            android:pathData="M23,16H41A7,7 0,0 1,48 23V41A7,7 0,0 1,41 48H23A7,7 0,0 1,16 41V23A7,7 0,0 1,23 16Z" />
+        <path
+            android:fillColor="#8FB996"
+            android:pathData="M32,43C24.5,40.5 23,32 32,23C41,32 39.5,40.5 32,43Z" />
+        <path
+            android:pathData="M32,41.5V28.5"
+            android:strokeColor="#FBF7EF"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.8" />
+    </group>
+</vector>
