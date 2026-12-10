@@ -1,4 +1,14 @@
 import type { DailyResult } from './core/daily';
+import {
+  createGarden,
+  type GardenState,
+  PLANT_KINDS,
+  type Plot,
+  PLOT_COUNT,
+  SPECIAL_PLANTS,
+  type SpecialPlant,
+  STAGES,
+} from './core/garden';
 import { createStreak, type StreakState } from './core/streak';
 import { type Language, LANGUAGES } from './i18n';
 import type { ThemeSetting } from './theme';
@@ -22,6 +32,7 @@ export interface SaveData {
   readonly streak: StreakState;
   /** The first finished daily puzzle of the most recent day played. */
   readonly daily: DailyResult | null;
+  readonly garden: GardenState;
 }
 
 export function defaultSave(): SaveData {
@@ -32,6 +43,7 @@ export function defaultSave(): SaveData {
     settings: { sound: true, theme: 'auto', colorblind: false, language: null },
     streak: createStreak(),
     daily: null,
+    garden: createGarden(),
   };
 }
 
@@ -85,6 +97,25 @@ function parseDaily(value: unknown): DailyResult | null {
   return { date, score: count(raw.score, 0), lines: count(raw.lines, 0) };
 }
 
+function parsePlot(value: unknown): Plot | null {
+  const raw = asObject(value);
+  const kind = oneOf<Plot['kind'] | null>(raw.kind, [...PLANT_KINDS, ...SPECIAL_PLANTS], null);
+  const stage = oneOf<Plot['stage'] | null>(raw.stage, STAGES, null);
+  return kind && stage ? { kind, stage } : null;
+}
+
+function parseGarden(value: unknown): GardenState {
+  const raw = asObject(value);
+  const plots = Array.isArray(raw.plots) ? raw.plots : [];
+  const extras = Array.isArray(raw.extraSpecials) ? raw.extraSpecials : [];
+  return {
+    plots: Array.from({ length: PLOT_COUNT }, (_, i) => parsePlot(plots[i])),
+    extraSpecials: extras.filter((item): item is SpecialPlant =>
+      (SPECIAL_PLANTS as readonly unknown[]).includes(item),
+    ),
+  };
+}
+
 function parseSettings(value: unknown, defaults: Settings): Settings {
   const raw = asObject(value);
   return {
@@ -117,6 +148,7 @@ export function parseSave(text: string | null): SaveData {
     settings: parseSettings(raw.settings, defaults.settings),
     streak: parseStreak(raw.streak, defaults.streak),
     daily: parseDaily(raw.daily),
+    garden: parseGarden(raw.garden),
   };
 }
 

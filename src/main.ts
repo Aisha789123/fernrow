@@ -1,20 +1,20 @@
 import { createDailyGame, dailyResultFrom, isFirstResultOfDay } from './core/daily';
 import { toLocalDateString } from './core/dates';
 import { createGame, type GameState, seedsEarned } from './core/game';
+import { addSpecialPlant, grow, plant, type Purchase, SPECIAL_FOR_MILESTONE } from './core/garden';
 import { completeDaily, grantWeeklyCan, visibleStreak } from './core/streak';
 import { detectLanguage, formatNumber, getLanguage, setLanguage, streakText, t } from './i18n';
 import { loadSave, type SaveData, writeSave } from './storage';
 import { applyTheme, resolveTheme, type Theme } from './theme';
 import { GameSession } from './ui/gameSession';
 import {
-  button,
   createGameScreen,
   createStartScreen,
-  el,
   type GameScreen,
   hideOverlay,
   showOverlay,
 } from './ui/screens';
+import { createGardenScreen, plantName } from './ui/gardenView';
 import { formatShareText, shareText } from './ui/share';
 
 type GameMode = { kind: 'free' } | { kind: 'daily'; date: string };
@@ -69,14 +69,22 @@ function showStart(root: HTMLElement): void {
 }
 
 function showGarden(root: HTMLElement): void {
-  show(
-    root,
-    el('main', { class: 'screen garden-screen' }, [
-      el('h1', {}, [t('gardenTitle')]),
-      el('p', {}, [`${t('seeds')}: ${formatNumber(save.seeds)}`]),
-      button(t('back'), () => showStart(root)),
-    ]),
-  );
+  const screen = createGardenScreen({
+    garden: save.garden,
+    seeds: save.seeds,
+    theme: currentTheme,
+    plant: (index, kind) => applyPurchase(plant(save.garden, save.seeds, index, kind)),
+    grow: (index) => applyPurchase(grow(save.garden, save.seeds, index)),
+    back: () => showStart(root),
+  });
+  const applyPurchase = (purchase: Purchase | null) => {
+    if (purchase) {
+      updateSave({ garden: purchase.garden, seeds: purchase.seeds });
+      screen.update(save.garden, save.seeds);
+    }
+  };
+  show(root, screen.root);
+  screen.update(save.garden, save.seeds);
 }
 
 function startGame(root: HTMLElement, mode: GameMode): void {
@@ -140,6 +148,11 @@ function finishGame(root: HTMLElement, screen: GameScreen, mode: GameMode, state
     updateSave({ streak: completion.streak, daily: dailyResultFrom(state, mode.date) });
     if (completion.usedCan) {
       lines.push(t('canUsed'));
+    }
+    if (completion.milestone) {
+      const special = SPECIAL_FOR_MILESTONE[completion.milestone];
+      updateSave({ garden: addSpecialPlant(save.garden, special) });
+      lines.push(t('newSpecialPlant', { plant: plantName(special) }));
     }
   } else {
     lines.push(t('dailyAlreadyPlayed'));

@@ -262,3 +262,70 @@ button {
   font-weight: 500;
   opacity: 0.75;
 }
+
+.garden-title {
+  flex: 1;
+  margin: 0;
+  font-size: 1.35rem;
+  text-align: center;
+}
+
+.stat-right {
+  flex: 0 0 auto;
+  align-items: flex-end;
+  min-width: 72px;
+}
+
+.garden-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: var(--content-width);
+}
+
+.garden-grid .garden-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.garden-canvas {
+  display: block;
+}
+
+.plot-button {
+  position: relative;
+  aspect-ratio: 1;
+  margin: 5%;
+  border: none;
+  border-radius: 16%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.plot-button:hover {
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.plot-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.garden-extra {
+  width: var(--content-width);
+  margin-top: 16px;
+}
+
+.garden-extra h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

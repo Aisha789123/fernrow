@@ -10,7 +10,7 @@
 - [x] M5 – Slepen en spelen
 - [x] M6 – Verplanten en opslaan
 - [x] M7 – Dagpuzzel en streak
-- [ ] M8 – Tuin
+- [x] M8 – Tuin
 - [ ] M9 – Geluid, instellingen en toegankelijkheid
 - [ ] M10 – Website als app (PWA)
 - [ ] M11 – Capacitor voor Android en iPhone
@@ -50,6 +50,10 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 
 `core/dates.ts` werkt met lokale datumstrings en rekent dagen en ISO-weken via UTC-middernachten, zodat zomer- en wintertijd niets verschuiven; `core/daily.ts` maakt de dagpuzzel uit de seed `fernrow-YYYY-MM-DD` met een limiet van 45 blokjes, en `core/streak.ts` regelt streak, gieters en mijlpalen. De tests draaien in de tijdzone Europe/Amsterdam en dekken de overgang naar zomer- en wintertijd, het einde van de maand en het jaar, en alle streakregels. Het startscherm heeft de knoppen Vrij spelen, Dagpuzzel en Mijn tuin en toont streak en gieters; na de dagpuzzel volgt een uitslagscherm met "Delen" (`navigator.share`, anders het klembord). Volgende stap: M8, de tuin.
 
+### M8 – Tuin
+
+`core/garden.ts` heeft 12 plekjes, vijf gewone planten, de groeistappen zaadje (5), kiempje (10) en in bloei (20), en de vier bijzondere planten die bij streak-mijlpalen meteen in bloei komen; dat staat in tests, net als het opslaan en repareren van de tuin in `storage.ts`. `ui/gardenView.ts` tekent alle planten zelf op een canvas, in licht en donker thema, en legt over elk plekje een onzichtbare knop met een `aria-label`, zodat planten en laten groeien ook met toetsenbord en schermlezer werkt. Haal je in de dagpuzzel een mijlpaal, dan komt de bijzondere plant in je tuin en meldt het uitslagscherm dat. Volgende stap: M9, geluid, instellingen en toegankelijkheid.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -72,6 +76,9 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 - **Delen na een tweede potje (M7):** speel je de dagpuzzel opnieuw, dan deelt "Delen" nog steeds de eerste uitslag van die dag, omdat alleen die telt.
 - **Beste score (M7):** er is één beste score voor vrij spelen en de dagpuzzel samen.
 - **Mijn tuin vóór M8 (M7):** de knop opent tot M8 een eenvoudig scherm met het aantal zaadjes.
+- **Bijzondere planten (M8):** elke bijzondere plant komt maar één keer, ook als je streak later opnieuw 7 dagen haalt. Is de tuin vol, dan komt hij in de rij "Bijzondere planten" onder de tuin.
+- **Plekjes als knoppen (M8):** de tuin is één canvas met daaroverheen 12 gewone knoppen. Zo hoeft er geen klik-rekenwerk te gebeuren en is elk plekje met toetsenbord en schermlezer te bereiken.
+- **Kleur `soil` in het thema (M8):** beide thema's hebben een extra kleur voor de plantenbakjes.
 
 ## Open problemen
 

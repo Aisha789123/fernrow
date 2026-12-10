@@ -21,6 +21,14 @@ describe('parseSave', () => {
       settings: { sound: false, theme: 'dark', colorblind: true, language: 'en' },
       streak: { current: 5, best: 8, lastDate: '2026-12-10', cans: 1, lastCanWeek: '2026-W50' },
       daily: { date: '2026-12-10', score: 1240, lines: 9 },
+      garden: {
+        plots: [
+          { kind: 'tulip', stage: 'sprout' },
+          { kind: 'goldenFern', stage: 'bloom' },
+          ...new Array(10).fill(null),
+        ],
+        extraSpecials: ['oldOak'],
+      },
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
@@ -62,5 +70,23 @@ describe('parseSave', () => {
       lastCanWeek: null,
     });
     expect(parsed.daily).toBeNull();
+  });
+
+  it('repairs a broken garden', () => {
+    const parsed = parseSave(
+      JSON.stringify({
+        garden: {
+          plots: [
+            { kind: 'rose', stage: 'bloom' },
+            { kind: 'fern', stage: 'huge' },
+            { kind: 'fern', stage: 'seed' },
+          ],
+          extraSpecials: ['oldOak', 'dragon'],
+        },
+      }),
+    );
+    expect(parsed.garden.plots).toHaveLength(12);
+    expect(parsed.garden.plots.slice(0, 3)).toEqual([null, null, { kind: 'fern', stage: 'seed' }]);
+    expect(parsed.garden.extraSpecials).toEqual(['oldOak']);
   });
 });

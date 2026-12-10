@@ -11,6 +11,7 @@ export interface Theme {
   readonly leaf: string;
   readonly bud: string;
   readonly budCenter: string;
+  readonly soil: string;
 }
 
 export const LIGHT_THEME: Theme = {
@@ -24,6 +25,7 @@ export const LIGHT_THEME: Theme = {
   leaf: '#6FA877',
   bud: '#EBA3B5',
   budCenter: '#F2CC5B',
+  soil: '#EADFCC',
 };
 
 export const DARK_THEME: Theme = {
@@ -37,6 +39,7 @@ export const DARK_THEME: Theme = {
   leaf: '#7FE0C0',
   bud: '#F59AC0',
   budCenter: '#F5C451',
+  soil: '#2A3650',
 };
 
 export function resolveTheme(setting: ThemeSetting, prefersDark: boolean): Theme {
