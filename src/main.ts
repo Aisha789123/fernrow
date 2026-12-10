@@ -1,18 +1,38 @@
-function renderStartScreen(root: HTMLElement): void {
-  const screen = document.createElement('main');
-  screen.className = 'start-screen';
+import { createGame } from './core/game';
+import { detectLanguage, setLanguage } from './i18n';
+import { applyTheme, LIGHT_THEME } from './theme';
+import { GameRenderer } from './ui/render';
+import { createGameScreen } from './ui/screens';
 
-  const title = document.createElement('h1');
-  title.textContent = 'Fernrow';
+function start(root: HTMLElement): void {
+  setLanguage(detectLanguage(navigator.languages));
+  applyTheme(LIGHT_THEME);
 
-  const tagline = document.createElement('p');
-  tagline.textContent = 'Een rustige blokpuzzel met een eigen tuin.';
+  const state = createGame({ seed: Math.floor(Math.random() * 2 ** 32) });
+  const screen = createGameScreen();
+  root.replaceChildren(screen.root);
+  const renderer = new GameRenderer(screen.canvas);
 
-  screen.append(title, tagline);
-  root.replaceChildren(screen);
+  const draw = () => {
+    renderer.resize(screen.boardArea.clientWidth);
+    renderer.draw(
+      {
+        state,
+        theme: LIGHT_THEME,
+        patterns: false,
+        drag: null,
+        returning: null,
+        pickingReplant: false,
+      },
+      performance.now(),
+    );
+    screen.setStats({ score: state.score, best: 0, seeds: state.seeds });
+  };
+  window.addEventListener('resize', draw);
+  draw();
 }
 
 const root = document.getElementById('app');
 if (root) {
-  renderStartScreen(root);
+  start(root);
 }

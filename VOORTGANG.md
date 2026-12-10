@@ -6,7 +6,7 @@
 - [x] M1 – Raster en blokvormen
 - [x] M2 – Willekeur en het potje
 - [x] M3 – Punten, combo's, zaadjes en bloeiknoppen
-- [ ] M4 – Tekenen
+- [x] M4 – Tekenen
 - [ ] M5 – Slepen en spelen
 - [ ] M6 – Verplanten en opslaan
 - [ ] M7 – Dagpuzzel en streak
@@ -34,6 +34,10 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 
 `core/scoring.ts` rekent punten per vakje, lijnpunten (`10 × vakjes × lijnen`), de combo-vermenigvuldiger (maximaal × 4), het terugvallen van de combo na 3 zetten zonder lijn en de eindbonus van 1 zaadje per 500 punten. `game.ts` houdt nu score, combo, zaadjes, bloeiknoppen en gewiste lijnen bij, en geeft per zet een `lastMove` mee zodat het scherm kan animeren. Alle voorbeelden uit het bouwplan staan in de tests, ook de combo-grens en het maximum. Volgende stap: M4, het tekenen van raster, blokjes, bak en scorebalk.
 
+### M4 – Tekenen
+
+`theme.ts` heeft het lichte en donkere thema met de kleuren uit het bouwplan, en `i18n.ts` alle teksten in het Nederlands en Engels. `ui/render.ts` tekent op één canvas het raster, de blokjes (afgeronde hoeken, lichte bovenrand, donkere onderrand), bloeiknoppen, de bak en later ook het slepen en de animaties; het canvas schaalt mee met het scherm (breedte min 32 px, maximaal 480 px) en houdt rekening met `devicePixelRatio`. `ui/screens.ts` maakt de scorebalk met score, beste score, zaadjes en een menuknop. Volgende stap: M5, slepen en neerzetten zodat Vrij spelen speelbaar wordt.
+
 ## Keuzes
 
 - **Willekeur als getal in de spelstatus (M2):** het potje bewaart de toestand van de random-generator als getal. Zo blijft `game.ts` puur, kan een potje later worden opgeslagen, en geeft dezelfde seed altijd exact hetzelfde potje.
@@ -42,6 +46,9 @@ Vite, TypeScript (strict), Vitest, ESLint en Prettier staan klaar, met de script
 - **Combo-teller (M3):** de eerste zet met een lijn geeft combo 1 (× 1), de tweede combo 2 (× 1,5), enzovoort; vanaf combo 7 is het × 4.
 - **Bloeiknoppen (M3):** er wordt ook bij het allereerste uitdelen gekeken of er een knop komt. Een knop komt alleen op een leeg vakje dat nog geen knop heeft.
 - **Eindbonus (M3):** de zaadjes uit lijnen en knoppen staan in `seeds`; `seedsEarned` telt daar de eindbonus bij op zodra het potje voorbij is, zodat die nooit dubbel geteld wordt.
+- **Eén canvas voor raster en bak (M4):** raster en bak staan op hetzelfde canvas, zodat een gesleept blokje zonder overgang van de bak naar het raster kan worden getekend. Scorebalk en menu's zijn gewone HTML.
+- **Kleurenblind-patronen meteen in de tekencode (M4):** de patronen (stip, streep, kruisje, ring, staande streep, driehoek) zitten al in `render.ts`; de instelling om ze aan te zetten komt in M9.
+- **Regeleinden (M4):** `.gitattributes` zet alle tekstbestanden op LF, passend bij Prettier.
 
 ## Open problemen
 

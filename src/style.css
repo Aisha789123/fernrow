@@ -1,10 +1,15 @@
 :root {
   --background: #fbf7ef;
   --text: #3b4a3f;
+  --panel: #ffffff;
+  --empty-cell: #f1eee6;
+  --grid-line: #dde8d5;
   --accent: #8fb996;
+  --content-width: min(480px, calc(100vw - 32px));
   font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif;
   color: var(--text);
   background: var(--background);
+  -webkit-tap-highlight-color: transparent;
 }
 
 * {
@@ -14,27 +19,76 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--background);
+  color: var(--text);
+  overscroll-behavior: none;
 }
 
-.start-screen {
+button {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.screen {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
   min-height: 100vh;
-  padding: 16px;
-  text-align: center;
+  min-height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
 }
 
-.start-screen h1 {
-  margin: 0;
-  font-size: 3rem;
-  letter-spacing: 0.02em;
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: var(--content-width);
+  margin-bottom: 12px;
 }
 
-.start-screen p {
-  margin: 0;
-  opacity: 0.75;
+.stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  border-radius: 14px;
+  background: var(--empty-cell);
+  cursor: pointer;
+}
+
+.board-area {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.board-canvas {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
