@@ -159,6 +159,10 @@ export class GameSession {
   }
 
   private showStuck(): void {
+    // The player may already have pressed "Replant" during the short delay.
+    if (this.pickingReplant || this.state.status !== 'stuck') {
+      return;
+    }
     showOverlay(this.screen.overlay, {
       title: t('stuckTitle'),
       lines: [t('stuckText')],

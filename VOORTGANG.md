@@ -1,3 +1,5 @@
+STATUS: ALLES KLAAR
+
 # Fernrow – voortgang
 
 ## Mijlpalen
@@ -14,7 +16,7 @@
 - [x] M9 – Geluid, instellingen en toegankelijkheid
 - [x] M10 – Website als app (PWA)
 - [x] M11 – Capacitor voor Android en iPhone
-- [ ] M12 – Afronden
+- [x] M12 – Afronden
 
 ## Logboek
 
@@ -65,6 +67,10 @@ Onder het raster staat de knop "Verplanten": daarna tik je op het blokje dat je 
 ### M11 – Capacitor voor Android en iPhone
 
 Capacitor is toegevoegd met app-naam `Fernrow` en app-id `com.fernrow.app` (aan te passen in `capacitor.config.ts` en in de map `android/` voordat je publiceert), en `npx cap add android` heeft het Android-project gemaakt. `npm run app:sync` bouwt de website en zet hem met `npx cap sync` in de app. De standaard Capacitor-iconen en -splashafbeeldingen zijn vervangen door het eigen blaadje als vector-tekening, en in de app wordt geen service worker gebruikt omdat alle bestanden al op het toestel staan. Volgende stap: M12, alles nalopen en de README afmaken.
+
+### M12 – Afronden
+
+Een heel potje en alle schermen zijn nagelopen, in code en in headless Chrome (startscherm, vrij spelen, verplanten, menu, uitslag, dagpuzzel, tuin, instellingen), zonder fouten in de console. Daarbij is één fout gevonden en opgelost: drukte je binnen 0,65 seconde na vastlopen op "Verplanten", dan schoof het venster "Er past niets meer" er alsnog overheen. Er staan nergens namen, plaatjes of teksten van andere games in het project, en `gradlew.bat` houdt nu Windows-regeleinden zodat hij blijft werken. De `README.md` legt uit hoe je speelt, bouwt, de website online zet en de Android- en iPhone-app maakt. Volgende stap: Android Studio installeren en de app op een telefoon proberen (zie "Open problemen").
 
 ## Keuzes
 
