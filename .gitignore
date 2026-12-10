@@ -1,0 +1,6 @@
+node_modules
+dist
+nachtlog.txt
+START-HIER.md
+*.log
+.DS_Store
