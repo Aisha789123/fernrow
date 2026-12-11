@@ -1,3 +1,5 @@
+STATUS: ALLES KLAAR
+
 # Fernrow – voortgang versie 2
 
 ## Mijlpalen
