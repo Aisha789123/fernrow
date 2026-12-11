@@ -1,10 +1,12 @@
 import { Capacitor } from '@capacitor/core';
+import { checkAchievements, showAchievements } from './app/achievementsFlow';
 import { openNextChest, waitingChests } from './app/celebrations';
 import {
   currentTheme,
   darkQuery,
   getSave,
   nav,
+  onStatsChanged,
   overlayHost,
   redrawActive,
   setRoot,
@@ -33,6 +35,7 @@ let calendarOffered = false;
 
 function showStart(): void {
   updateSave({ streak: grantWeeklyCan(getSave().streak, today()) });
+  checkAchievements();
   const save = getSave();
   const date = today();
   const missions = missionsToday(save.missions, date);
@@ -68,6 +71,7 @@ function showStart(): void {
         garden: () => nav.garden(),
         openChest: () => openNextChest(overlayHost(), () => nav.start()),
         settings: () => nav.settings(),
+        achievements: () => showAchievements(),
       },
     ),
   );
@@ -153,6 +157,7 @@ Object.assign(nav, {
 const root = document.getElementById('app');
 if (root) {
   setRoot(root);
+  onStatsChanged(checkAchievements);
   applySettings();
   darkQuery.addEventListener('change', () => {
     applyTheme(currentTheme());

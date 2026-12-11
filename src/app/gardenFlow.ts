@@ -13,6 +13,7 @@ import { t } from '../i18n';
 import { createGardenScreen, type GardenViewState } from '../ui/gardenView';
 import { POWER_NAME, showOverlay } from '../ui/screens';
 import {
+  addStats,
   currentTheme,
   getSave,
   nav,
@@ -67,6 +68,7 @@ export function showGarden(): void {
       const save = getSave();
       const harvest = harvestAll(save.garden, Date.now(), today());
       updateSave({ garden: harvest.garden, seeds: save.seeds + harvest.seeds });
+      addStats({ harvests: 1 });
       const lines = [t('harvestGot', { seeds: harvest.seeds })];
       if (bonuses(harvest.garden, Date.now()).dailyPowerUp && getSave().gardenGift !== today()) {
         const gift = POWER_UPS[randomSeed() % POWER_UPS.length] ?? 'shovel';

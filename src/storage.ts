@@ -18,6 +18,7 @@ import {
   SPOT_COUNT,
   ZONES,
 } from './core/garden2';
+import { createStats, STAT_KEYS, type Stats } from './core/achievements';
 import { type CalendarState, createCalendar } from './core/calendar';
 import { createJourney, type JourneyProgress } from './core/journey';
 import { createMissionState, type MissionState } from './core/missions';
@@ -68,6 +69,9 @@ export interface SaveData {
   /** The first game with the dragging hand has been played. */
   readonly tutorialDone: boolean;
   readonly welcomeGiftOpened: boolean;
+  readonly stats: Stats;
+  /** Ids of unlocked achievements. */
+  readonly achievements: readonly string[];
 }
 
 export function defaultSave(): SaveData {
@@ -89,6 +93,8 @@ export function defaultSave(): SaveData {
     calendar: createCalendar(),
     tutorialDone: false,
     welcomeGiftOpened: false,
+    stats: createStats(),
+    achievements: [],
   };
 }
 
@@ -296,6 +302,10 @@ function fromRaw(raw: Unknown): SaveData {
     calendar: parseCalendar(raw.calendar),
     tutorialDone: flag(raw.tutorialDone, false),
     welcomeGiftOpened: flag(raw.welcomeGiftOpened, false),
+    stats: parseCounts(raw.stats, STAT_KEYS),
+    achievements: (Array.isArray(raw.achievements) ? raw.achievements : []).filter(
+      (id): id is string => typeof id === 'string',
+    ),
   };
 }
 

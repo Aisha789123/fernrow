@@ -1,4 +1,5 @@
 import { toLocalDateString } from '../core/dates';
+import { recordStats, type Stats } from '../core/achievements';
 import { type MissionEvent, recordEvent } from '../core/missions';
 import { type PowerUp, usePowerUp } from '../core/powerups';
 import { loadSave, type SaveData, writeSave } from '../storage';
@@ -115,6 +116,18 @@ export function overlayHost(): HTMLElement {
   return overlay;
 }
 
+/** Run after statistics change, so achievements can be checked; `main.ts` sets it. */
+let statsChanged: () => void = () => undefined;
+
+export function onStatsChanged(listener: () => void): void {
+  statsChanged = listener;
+}
+
+export function addStats(change: Partial<Stats>): void {
+  updateSave({ stats: recordStats(save.stats, change) });
+  statsChanged();
+}
+
 /** Moves today's missions forward with something that happened while playing. */
 export function trackMission(event: MissionEvent): void {
   updateSave({ missions: recordEvent(save.missions, today(), event) });
@@ -127,6 +140,7 @@ export const powerUpAccess: PowerUpAccess = {
     if (inventory) {
       updateSave({ inventory });
       trackMission({ kind: 'powerUps' });
+      addStats({ powerUpsUsed: 1 });
     }
     return inventory !== null;
   },

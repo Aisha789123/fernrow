@@ -74,6 +74,22 @@ describe('parseSave', () => {
       calendar: { day: 4, lastClaim: '2026-12-10' },
       tutorialDone: true,
       welcomeGiftOpened: true,
+      stats: {
+        gamesPlayed: 12,
+        piecesPlaced: 300,
+        linesCleared: 80,
+        bestCombo: 4,
+        perfectClears: 1,
+        flowers: 9,
+        stones: 3,
+        ice: 0,
+        weeds: 0,
+        bees: 0,
+        powerUpsUsed: 2,
+        chestsOpened: 1,
+        harvests: 5,
+      },
+      achievements: ['firstBloom'],
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });

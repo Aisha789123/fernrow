@@ -14,7 +14,7 @@ import { t } from '../i18n';
 import { LEVELS } from '../levels';
 import { showChest, showLevelUp } from '../ui/chestView';
 import type { PanelButton } from '../ui/screens';
-import { getSave, randomSeed, trackMission, updateSave } from './context';
+import { addStats, getSave, randomSeed, trackMission, updateSave } from './context';
 
 const BIG_BLOOM_LEVELS = LEVELS.filter((level) => level.bigBloom).map((level) => level.id);
 
@@ -40,6 +40,7 @@ export function openNextChest(overlay: HTMLElement, done: () => void, gift?: Che
       ? save.chestsOpened
       : { ...save.chestsOpened, [chest]: save.chestsOpened[chest] + 1 };
   updateSave({ ...applyRewards(save, rewards), chestsOpened: opened });
+  addStats({ chestsOpened: 1 });
   showChest(overlay, chest, rewards, playChest, done);
 }
 
@@ -102,6 +103,17 @@ export function handleMove(state: GameState): void {
   if (move.collected.flowers > 0) {
     trackMission({ kind: 'flowers', count: move.collected.flowers });
   }
+  addStats({
+    piecesPlaced: move.placedCells.length > 0 ? 1 : 0,
+    linesCleared: lines,
+    bestCombo: lines > 0 ? move.combo : 0,
+    perfectClears: move.perfectClear ? 1 : 0,
+    flowers: move.collected.flowers,
+    stones: move.collected.stones,
+    ice: move.collected.ice,
+    weeds: move.collected.weeds,
+    bees: move.collected.bees,
+  });
   if (move.perfectClear) {
     playFanfare();
   }

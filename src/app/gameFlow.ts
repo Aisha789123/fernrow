@@ -24,6 +24,7 @@ import {
   currentTheme,
   type GameMode,
   getSave,
+  addStats,
   nav,
   onLeave,
   powerUpAccess,
@@ -41,6 +42,7 @@ export function startGame(mode: GameMode): void {
   const save = getSave();
   const screen = createGameScreen(mode.kind === 'zen' ? 'zen' : 'score');
   show(screen.root);
+  addStats({ gamesPlayed: 1 });
   if (mode.kind === 'zen') {
     startMusic();
     onLeave(stopMusic);

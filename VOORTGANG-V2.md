@@ -15,7 +15,7 @@
 - [x] V10 – Tuin 2.0: een echte tuin
 - [x] V11 – Classic en Zen
 - [x] V12 – Startscherm en eerste keer spelen
-- [ ] V13 – Prestaties en statistieken
+- [x] V13 – Prestaties en statistieken
 - [ ] V14 – Afronden
 
 ## Logboek
@@ -71,6 +71,10 @@ Classic heeft nu de combo-meter, af en toe een bloem of gouden zaadje in de blok
 ### V12 – Startscherm en eerste keer spelen
 
 Het startscherm is opnieuw gebouwd (`ui/startScreen.ts`): bovenaan je spelerslevel met titel en XP-balk, je zaadjes en de instellingen, daaronder de streak met plantje, een grote knop "Level N ▶" voor de Tuinreis, kaarten voor Classic, Zen, Daily Puzzle (met vinkje als gedaan) en Daily Missions (met voortgang), een voorbeeld van je eigen tuin en de balk naar de gouden kist. Badges tonen wanneer er iets te halen is (missies, oogst, kisten). Nieuwe spelers starten meteen in level 1 met een bewegend handje dat laat zien hoe je sleept, krijgen na level 1 een welkomstkist, en zien de dagkalender pas daarna; in de browser is het spel binnen een seconde speelbaar. Volgende stap: V13, prestaties en statistieken.
+
+### V13 – Prestaties en statistieken
+
+Er zijn 30 prestaties (`core/achievements.ts`, met tests), van "First Bloom" en "Combo x5" tot "Perfect Garden", "7-Day Streak", "All Stars in Spring Meadow" en "First Visitor", elk met een eigen getekende medaille in brons, zilver of goud. Het spel houdt statistieken bij (potjes, blokjes, lijnen, beste combo, perfecte tuinen, verzamelde tegels, power-ups, kisten, oogsten) en toont bij een nieuwe prestatie een korte melding bovenin. Via de trofee-knop op het startscherm open je een pagina met alle statistieken (plus levels, sterren, beste score en langste streak) en de prestaties met voortgangsbalk. Daarnaast vangt de service worker nu een onschuldige dubbele cache-schrijfactie af. Volgende stap: V14, afronden.
 
 ## Keuzes
 
@@ -134,6 +138,10 @@ Het startscherm is opnieuw gebouwd (`ui/startScreen.ts`): bovenaan je spelerslev
 - **Wie is een nieuwe speler (V12):** alleen wie nog geen level heeft gewonnen én geen beste score heeft, begint met de uitleg in level 1. Spelers uit versie 1 komen gewoon op het startscherm.
 - **Kalender na de uitleg (V12):** bij de allereerste start komt eerst het spel, en de dagkalender pas als je daarna op het startscherm komt.
 - **Welkomstkist (V12):** een houten kist, eenmalig, als knop op het winscherm van het eerste gewonnen level; hij telt niet mee voor de Tuinreis-kisten.
+
+- **Medailles als icoon (V13):** elke prestatie heeft een medaille in zijn eigen kleur (brons, zilver of goud) met een getekend plaatje uit het spel erin; zo zijn er 30 herkenbare iconen zonder 30 losse tekeningen.
+- **Geen beloning voor prestaties (V13):** prestaties geven alleen een melding en een plek op de pagina; zaadjes en XP komen al uit de spellen, missies en kisten.
+- **Prestaties blijven behaald (V13):** een behaalde prestatie wordt opgeslagen en gaat nooit meer op slot, ook als bijvoorbeeld de tuin minder mooi wordt.
 
 ## Open problemen
 

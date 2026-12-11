@@ -47,6 +47,7 @@ export interface StartScreenActions {
   readonly garden: () => void;
   readonly openChest: () => void;
   readonly settings: () => void;
+  readonly achievements: () => void;
 }
 
 /** A little dot with a number when something is waiting to be collected. */
@@ -116,6 +117,9 @@ function gardenPreview(garden: Garden, theme: Theme): HTMLCanvasElement {
 }
 
 export function createStartScreen(data: StartScreenData, actions: StartScreenActions): HTMLElement {
+  const trophyButton = button('', actions.achievements, 'icon-button');
+  trophyButton.setAttribute('aria-label', t('achievements'));
+  trophyButton.innerHTML = ICONS.trophy;
   const settingsButton = button('', actions.settings, 'icon-button');
   settingsButton.setAttribute('aria-label', t('settings'));
   settingsButton.innerHTML = ICONS.settings;
@@ -134,6 +138,7 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
       iconElement('seed'),
       el('span', { class: 'stat-value' }, [formatNumber(data.seeds)]),
     ]),
+    trophyButton,
     settingsButton,
   ]);
 

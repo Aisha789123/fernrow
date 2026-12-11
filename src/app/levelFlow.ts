@@ -24,6 +24,7 @@ import {
 } from '../ui/screens';
 import { celebrationButtons, grantXp, handleMove, openNextChest } from './celebrations';
 import {
+  addStats,
   currentTheme,
   getSave,
   nav,
@@ -85,6 +86,7 @@ export function playLevel(id: number, tutorial = false): void {
   }
   const screen = createGameScreen('level');
   show(screen.root);
+  addStats({ gamesPlayed: 1 });
   const gardenTheme = () => themeForGarden(currentTheme(), level.garden);
   applyTheme(gardenTheme());
   const levelState = startLevel(level, randomSeed());

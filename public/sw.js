@@ -41,7 +41,7 @@ async function networkFirst(request) {
   try {
     const response = await fetch(request);
     if (response.ok) {
-      await cache.put('./', response.clone());
+      await cache.put('./', response.clone()).catch(() => undefined);
     }
     return response;
   } catch {
@@ -56,8 +56,9 @@ async function cacheFirst(request) {
     return cached;
   }
   const response = await fetch(request);
+  // Two requests for the same file can race here; the second put may fail and that is fine.
   if (response.ok) {
-    await cache.put(request, response.clone());
+    await cache.put(request, response.clone()).catch(() => undefined);
   }
   return response;
 }
