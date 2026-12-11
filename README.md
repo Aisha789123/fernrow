@@ -1,20 +1,51 @@
 # Fernrow
 
-Fernrow is een rustige blokpuzzelgame voor telefoon en website. Je sleept blokjes op een raster van 8 bij 8, maakt rijen en kolommen vol, verdient zaadjes en laat daarmee je eigen tuin groeien. Elke dag is er een dagpuzzel met een streak.
+Fernrow is een rustige blokpuzzelgame met een eigen tuin, voor telefoon en website. Je sleept blokjes op een plantenbak van 8 bij 8, maakt rijen en kolommen vol, verdient zaadjes en laat een tuin groeien die tot leven komt met bloemen, decoraties en bezoekers.
 
-Alles is met code getekend en gemaakt: geen afbeeldingen, geluidsbestanden of lettertypes van buitenaf. Spelers hebben geen account nodig en er worden geen gegevens verzameld; voortgang staat alleen in de browser (`localStorage`).
+Alles is met code getekend (Canvas en SVG) en alle geluiden en de muziek worden opgewekt met de Web Audio API. Geen account en geen persoonlijke gegevens: de voortgang staat alleen op het toestel (`localStorage`, sleutel `fernrow:v2`). Het spel is standaard Engels; Nederlands is te kiezen in de instellingen.
 
 ## Zo speel je
 
-- Onderin staan drie blokjes. Sleep er een naar het raster; draaien kan niet. Op de plek waar het blokje past, zie je een zachte schaduw.
-- Een volle rij of kolom verdwijnt. Je krijgt 1 punt per vakje dat je neerzet en `10 × gewiste vakjes × aantal lijnen` voor lijnen.
-- Wis je meerdere zetten achter elkaar lijnen, dan loopt je combo op (tot × 4). Drie zetten zonder lijn en de combo is weg.
-- Elke lijn geeft een zaadje. Soms groeit er een bloeiknop op het raster: wis dat vakje en hij bloeit open voor 2 extra zaadjes. Aan het eind krijg je nog 1 zaadje per 500 punten.
-- Eén keer per potje mag je **verplanten**: een blokje uit de bak omruilen voor een nieuw.
-- Past er niets meer, dan is het potje voorbij.
-- **Dagpuzzel:** iedereen krijgt op dezelfde dag dezelfde blokjes, en het potje stopt na 45 blokjes. Alleen je eerste uitslag van de dag telt voor je streak. Elke week krijg je een gieter (maximaal 2), die één gemiste dag kan redden. Bij 7, 30, 100 en 365 dagen komt er een bijzondere plant in je tuin.
-- **Mijn tuin:** tik op een plekje om iets te planten (5 zaadjes), en daarna om het te laten groeien (10 en 20 zaadjes).
-- In de **instellingen** (knop rechtsboven op het startscherm) zet je geluid, licht/donker thema, kleurenblind-stand en taal (Nederlands of Engels).
+- Onderin wachten drie blokjes. Sleep er een naar de plantenbak; draaien kan niet. Een zachte schaduw laat zien waar het landt.
+- Een volle rij of kolom verdwijnt. Meerdere lijnen tegelijk, of lijnen in opeenvolgende zetten (een combo), leveren veel meer op. Is het hele bord leeg, dan is dat een **Perfect Garden**: +500 punten en confetti.
+- Past er niets meer, dan kun je een power-up gebruiken of is het potje voorbij.
+
+### Modi
+
+- **Garden Journey (Tuinreis)**: 60 levels in drie tuinen (Spring Meadow, Sunflower Field, Moonlit Pond), met doelen zoals "verzamel 12 bloemen" of "breek alle stenen", een beperkt aantal zetten en 1 tot 3 sterren. Een nieuwe tuin gaat open bij 40 en 85 sterren.
+- **Classic (Klassiek)**: eindeloos spelen voor je beste score, met combo-meter, af en toe een bloem of gouden zaadje en een paar zaadjes bij elke 1.000 punten.
+- **Zen**: geen game over en geen score; past er niets, dan wordt het bord zacht half leeggeveegd. Er speelt rustige muziek.
+- **Daily Puzzle (Dagpuzzel)**: elke dag dezelfde blokjes voor iedereen, 45 blokjes lang, met streak en deelknop. Zonder power-ups, zodat het eerlijk blijft.
+
+### Speciale tegels
+
+| Tegel         | Wat het doet                                                |
+| ------------- | ----------------------------------------------------------- |
+| Bloem         | Wordt verzameld als zijn lijn wordt gewist                  |
+| Steen         | Barst bij de eerste wis, breekt bij de tweede               |
+| IJs           | Smelt bij de eerste wis; het blokje verdwijnt bij de tweede |
+| Onkruid       | Groeit naar een leeg vakje na vier zetten zonder lijn       |
+| Bij           | Wist ook de acht vakjes eromheen                            |
+| Gouden zaadje | Geeft 5 extra zaadjes                                       |
+| Bloeiknop     | Bloeit open voor 2 zaadjes als zijn vakje wordt gewist      |
+
+### Power-ups
+
+De **schep** haalt één vakje weg, de **hark** wist een rij of kolom, de **zonnestraal** maakt van een blokje in de bak één vakje, **verplanten** geeft drie nieuwe blokjes. Nieuwe spelers krijgen er 2 van elk; meer komen uit kisten, missies en de dagkalender.
+
+### Elke dag
+
+- **Daily Missions**: drie missies per dag; alle drie klaar geeft een dagkist.
+- **Daily Rewards**: een 7-dagen kalender met een gouden kist op dag 7.
+- **Streak**: speel elke dag de dagpuzzel; een gieter (één per week, maximaal twee) redt één gemiste dag.
+
+### Beloningen
+
+Kisten (houten na elke 3 levels, zilveren per Big Bloom-level, gouden per 30 sterren), XP en spelerslevels van Seedling tot Master Gardener, en 30 prestaties met een statistiekenpagina.
+
+### My Garden
+
+Vier zones (Front Lawn, Flower Beds, Pond, Greenhouse) die opengaan met zaadjes of sterren. Plant varen, tulp, zonnebloem, lavendel, roos of een klein boompje; ze groeien in echte tijd (1, 8 en 24 uur) en zijn één keer per dag te oogsten. Zet decoraties uit kisten neer. Een mooie tuin lokt bezoekers (vlinders, vogeltjes, een egel, een kikker) en geeft bonussen: +10% zaadjes uit elk spel, en elke dag een gratis power-up als je oogst.
 
 ## Starten
 
@@ -39,13 +70,13 @@ Open daarna de link die in de terminal verschijnt.
 | `npm run format`   | Zet de opmaak goed met Prettier                    |
 | `npm run app:sync` | Bouwt de site en zet hem in de Android-app         |
 
-## Website
+## Website online zetten
 
-`npm run build` maakt de map `dist/`. Zet die op een gewone webhost (bijvoorbeeld Netlify of Vercel), in de hoofdmap van je domein: de bestanden verwijzen naar `/`, dus een submap zoals `jouwnaam.github.io/fernrow/` werkt niet zonder aanpassing. Na het eerste bezoek werkt het spel ook offline, en spelers kunnen het als app op hun beginscherm zetten.
+`npm run build` maakt de map `dist/`. Zet die op een gewone webhost (bijvoorbeeld Netlify of Vercel), in de hoofdmap van je domein: de bestanden verwijzen naar `/`, dus een submap zoals `jouwnaam.github.io/fernrow/` werkt niet zonder aanpassing. Na het eerste bezoek werkt het spel ook offline en kun je het op je beginscherm zetten.
 
 ## Android-app maken
 
-De app gebruikt [Capacitor](https://capacitorjs.com). Het Android-project staat al in de map `android/`.
+De app gebruikt [Capacitor](https://capacitorjs.com); het Android-project staat in `android/`.
 
 1. Installeer [Android Studio](https://developer.android.com/studio) (daarmee krijg je ook de Android SDK).
 2. Draai `npm run app:sync` na elke wijziging in het spel.
@@ -67,11 +98,15 @@ npx cap open ios
 
 ## Mappen
 
-| Map         | Inhoud                                                                         |
-| ----------- | ------------------------------------------------------------------------------ |
-| `src/core/` | Pure spellogica (raster, blokjes, punten, dagpuzzel, streak, tuin), zonder DOM |
-| `src/ui/`   | Tekenen, slepen, schermen, tuin en delen                                       |
-| `src/`      | Opstarten, opslag, geluid, teksten en kleuren                                  |
-| `tests/`    | Tests voor alles in `src/core/` en de pure hulpfuncties                        |
-| `public/`   | Manifest, iconen en service worker                                             |
-| `android/`  | Het Android-project van Capacitor                                              |
+| Map           | Inhoud                                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `src/core/`   | Pure spellogica (raster, blokjes, tegels, levels, punten, missies, beloningen, tuin, datums), zonder DOM |
+| `src/levels/` | De 60 levels van de Tuinreis                                                                             |
+| `src/ui/`     | Tekenen, slepen, effecten en alle schermen                                                               |
+| `src/app/`    | De stromen die schermen en opgeslagen voortgang aan elkaar knopen                                        |
+| `src/`        | Opstarten, opslag, geluid, teksten en kleuren                                                            |
+| `tests/`      | Tests voor alles in `src/core/` en de pure hulpfuncties                                                  |
+| `public/`     | Manifest, iconen, lettertype en service worker                                                           |
+| `android/`    | Het Android-project van Capacitor                                                                        |
+
+Het lettertype is Nunito, meegeleverd in `public/fonts/` onder de SIL Open Font License (`public/fonts/OFL.txt`).

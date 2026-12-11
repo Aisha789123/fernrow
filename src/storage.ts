@@ -42,6 +42,8 @@ const VERSION = 2;
 
 export interface Settings {
   readonly sound: boolean;
+  readonly music: boolean;
+  readonly vibration: boolean;
   readonly theme: ThemeSetting;
   readonly colorblind: boolean;
   readonly language: Language;
@@ -79,7 +81,14 @@ export function defaultSave(): SaveData {
     version: VERSION,
     bestScore: 0,
     seeds: 0,
-    settings: { sound: true, theme: 'light', colorblind: false, language: DEFAULT_LANGUAGE },
+    settings: {
+      sound: true,
+      music: true,
+      vibration: true,
+      theme: 'light',
+      colorblind: false,
+      language: DEFAULT_LANGUAGE,
+    },
     streak: createStreak(),
     daily: null,
     garden: createGarden2(),
@@ -265,6 +274,8 @@ function parseSettings(value: unknown, defaults: Settings): Settings {
   const raw = asObject(value);
   return {
     sound: flag(raw.sound, defaults.sound),
+    music: flag(raw.music, defaults.music),
+    vibration: flag(raw.vibration, defaults.vibration),
     theme: oneOf<ThemeSetting>(raw.theme, ['light', 'dark', 'auto'], defaults.theme),
     colorblind: flag(raw.colorblind, defaults.colorblind),
     language: oneOf<Language>(raw.language, LANGUAGES, defaults.language),

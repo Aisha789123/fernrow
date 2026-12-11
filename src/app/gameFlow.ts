@@ -4,7 +4,6 @@ import { SPECIAL_FOR_MILESTONE } from '../core/garden';
 import { addSpecial } from '../core/garden2';
 import { type XpGain, xpForClassic } from '../core/rewards';
 import { CLASSIC_MILESTONE } from '../core/scoring';
-import { startMusic, stopMusic } from '../audio';
 import { completeDaily } from '../core/streak';
 import { formatNumber, getLanguage, streakText, t } from '../i18n';
 import { plantName } from '../ui/gardenView';
@@ -26,7 +25,6 @@ import {
   getSave,
   addStats,
   nav,
-  onLeave,
   powerUpAccess,
   randomSeed,
   reducedMotion,
@@ -43,10 +41,6 @@ export function startGame(mode: GameMode): void {
   const screen = createGameScreen(mode.kind === 'zen' ? 'zen' : 'score');
   show(screen.root);
   addStats({ gamesPlayed: 1 });
-  if (mode.kind === 'zen') {
-    startMusic();
-    onLeave(stopMusic);
-  }
   const current = new GameSession(screen, {
     state: createModeGame(mode),
     bestScore: save.bestScore,

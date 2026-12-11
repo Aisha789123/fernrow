@@ -1,20 +1,21 @@
 // Fernrow service worker: keeps the game playable offline after the first visit.
-const CACHE = 'fernrow-v1';
+const CACHE = 'fernrow-v2';
 
 async function precache() {
   const cache = await caches.open(CACHE);
   const response = await fetch('./', { cache: 'reload' });
   const html = await response.clone().text();
-  await cache.put('./', response);
+  await cache.put('./', response).catch(() => undefined);
   // The built index.html names the hashed script and style files, so read them from there.
   const linked = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
     .map((match) => match[1])
     .filter((url) => !/^[a-z]+:/i.test(url));
-  // addAll fails on duplicates, and "/icon.svg" and "./icon.svg" are the same file.
+  // "/icon.svg" and "./icon.svg" are the same file, so compare full URLs.
   const urls = [...linked, './manifest.webmanifest', './icon.svg'].map(
     (url) => new URL(url, self.location.href).href,
   );
-  await cache.addAll([...new Set(urls)]);
+  // One by one, so a file that is already being stored by a page request cannot fail the install.
+  await Promise.all([...new Set(urls)].map((url) => cache.add(url).catch(() => undefined)));
 }
 
 self.addEventListener('install', (event) => {

@@ -115,6 +115,7 @@ export class EffectLayer {
   private trayPopAt = -Infinity;
   private shakeAt = -Infinity;
   private cell = 40;
+  private readonly shake = { x: 0, y: 0 };
 
   constructor(private readonly sprites: SpriteCache) {}
 
@@ -153,13 +154,18 @@ export class EffectLayer {
     return t <= 0 ? 0 : Math.max(0, backOut(t));
   }
 
-  shakeOffset(now: number): { x: number; y: number } {
+  /** The shake offset for this frame; the same object is reused every frame. */
+  shakeOffset(now: number): Readonly<{ x: number; y: number }> {
     const t = (now - this.shakeAt) / SHAKE_DURATION;
     if (t >= 1 || t < 0) {
-      return { x: 0, y: 0 };
+      this.shake.x = 0;
+      this.shake.y = 0;
+      return this.shake;
     }
     const strength = this.cell * 0.12 * (1 - t);
-    return { x: Math.sin(t * 50) * strength, y: Math.cos(t * 43) * strength * 0.6 };
+    this.shake.x = Math.sin(t * 50) * strength;
+    this.shake.y = Math.cos(t * 43) * strength * 0.6;
+    return this.shake;
   }
 
   addMove(input: MoveEffectInput): void {
@@ -334,7 +340,7 @@ export class EffectLayer {
   }
 
   draw(ctx: CanvasRenderingContext2D, theme: Theme, patterns: boolean, now: number): void {
-    this.effects = this.effects.filter((effect) => now < effect.start + effect.duration);
+    this.dropFinished(now);
     for (const effect of this.effects) {
       const elapsed = now - effect.start;
       if (elapsed < 0) {
@@ -371,6 +377,17 @@ export class EffectLayer {
           break;
       }
     }
+  }
+
+  /** Removes finished effects in place, so no new list is made every frame. */
+  private dropFinished(now: number): void {
+    let kept = 0;
+    for (const effect of this.effects) {
+      if (now < effect.start + effect.duration) {
+        this.effects[kept++] = effect;
+      }
+    }
+    this.effects.length = kept;
   }
 
   private drawClear(

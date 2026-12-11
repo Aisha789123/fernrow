@@ -43,13 +43,6 @@ const en = {
   copied: 'Copied!',
   shareFailed: 'Could not share',
   shareHeader: 'Fernrow Daily Puzzle {date}',
-  gardenTitle: 'My Garden',
-  specialPlants: 'Special plants',
-  choosePlant: 'Choose a plant',
-  plantFor: 'Plant for {cost} seeds',
-  growFor: 'Grow for {cost} seeds',
-  inBloom: 'This plant is in bloom',
-  notEnoughSeeds: 'Not enough seeds',
   emptyPlot: 'Empty plot',
   stageSeed: 'seed',
   stageSprout: 'sprout',
@@ -300,6 +293,8 @@ const en = {
   statLevelsWon: 'Levels won',
   statStars: 'Stars',
   statBestScore: 'Best score',
+  music: 'Music',
+  vibration: 'Vibration',
 };
 
 export type TextKey = keyof typeof en;
@@ -343,13 +338,6 @@ const nl: Record<TextKey, string> = {
   copied: 'Gekopieerd!',
   shareFailed: 'Delen lukte niet',
   shareHeader: 'Fernrow dagpuzzel {date}',
-  gardenTitle: 'Mijn tuin',
-  specialPlants: 'Bijzondere planten',
-  choosePlant: 'Kies een plant',
-  plantFor: 'Planten voor {cost} zaadjes',
-  growFor: 'Laten groeien voor {cost} zaadjes',
-  inBloom: 'Deze plant staat in bloei',
-  notEnoughSeeds: 'Te weinig zaadjes',
   emptyPlot: 'Leeg plekje',
   stageSeed: 'zaadje',
   stageSprout: 'kiempje',
@@ -601,6 +589,8 @@ const nl: Record<TextKey, string> = {
   statLevelsWon: 'Levels gewonnen',
   statStars: 'Sterren',
   statBestScore: 'Beste score',
+  music: 'Muziek',
+  vibration: 'Trillen',
 };
 
 const dictionaries: Record<Language, Record<TextKey, string>> = { nl, en };
@@ -639,3 +629,5 @@ export function streakText(days: number, language: Language = current): string {
     ? translate(language, 'streakOneDay')
     : translate(language, 'streakDays', { days });
 }
+
+export const TEXT_KEYS = Object.keys(en) as TextKey[];

@@ -18,7 +18,7 @@ import { offerCalendar, showMissions } from './app/dailyFlow';
 import { startGame } from './app/gameFlow';
 import { showGarden } from './app/gardenFlow';
 import { playLevel, showJourney } from './app/levelFlow';
-import { setSoundEnabled } from './audio';
+import { setSoundEnabled, startMusic, stopMusic } from './audio';
 import { nextLevel } from './core/journey';
 import { harvestable } from './core/garden2';
 import { goldenChestProgress, levelForXp, titleFor, xpForLevel } from './core/rewards';
@@ -87,10 +87,25 @@ function isNewPlayer(): boolean {
   return !save.tutorialDone && Object.keys(save.journey.stars).length === 0 && save.bestScore === 0;
 }
 
+/** Browsers only play sound after the first tap, so the music waits for it. */
+let audioUnlocked = false;
+
+function unlockAudio(): void {
+  audioUnlocked = true;
+  if (getSave().settings.music) {
+    startMusic();
+  }
+}
+
 function applySettings(): void {
   const { settings } = getSave();
   setLanguage(settings.language);
   setSoundEnabled(settings.sound);
+  if (!settings.music) {
+    stopMusic();
+  } else if (audioUnlocked) {
+    startMusic();
+  }
   applyTheme(currentTheme());
 }
 
@@ -113,6 +128,18 @@ function showSettings(): void {
           options: onOff,
           current: settings.sound ? 'on' : 'off',
           onChange: (value) => change({ sound: value === 'on' }),
+        },
+        {
+          label: t('music'),
+          options: onOff,
+          current: settings.music ? 'on' : 'off',
+          onChange: (value) => change({ music: value === 'on' }),
+        },
+        {
+          label: t('vibration'),
+          options: onOff,
+          current: settings.vibration ? 'on' : 'off',
+          onChange: (value) => change({ vibration: value === 'on' }),
         },
         {
           label: t('theme'),
@@ -157,6 +184,7 @@ Object.assign(nav, {
 const root = document.getElementById('app');
 if (root) {
   setRoot(root);
+  window.addEventListener('pointerdown', unlockAudio, { once: true });
   onStatsChanged(checkAchievements);
   applySettings();
   darkQuery.addEventListener('change', () => {

@@ -16,7 +16,7 @@
 - [x] V11 – Classic en Zen
 - [x] V12 – Startscherm en eerste keer spelen
 - [x] V13 – Prestaties en statistieken
-- [ ] V14 – Afronden
+- [x] V14 – Afronden
 
 ## Logboek
 
@@ -75,6 +75,10 @@ Het startscherm is opnieuw gebouwd (`ui/startScreen.ts`): bovenaan je spelerslev
 ### V13 – Prestaties en statistieken
 
 Er zijn 30 prestaties (`core/achievements.ts`, met tests), van "First Bloom" en "Combo x5" tot "Perfect Garden", "7-Day Streak", "All Stars in Spring Meadow" en "First Visitor", elk met een eigen getekende medaille in brons, zilver of goud. Het spel houdt statistieken bij (potjes, blokjes, lijnen, beste combo, perfecte tuinen, verzamelde tegels, power-ups, kisten, oogsten) en toont bij een nieuwe prestatie een korte melding bovenin. Via de trofee-knop op het startscherm open je een pagina met alle statistieken (plus levels, sterren, beste score en langste streak) en de prestaties met voortgangsbalk. Daarnaast vangt de service worker nu een onschuldige dubbele cache-schrijfactie af. Volgende stap: V14, afronden.
+
+### V14 – Afronden
+
+Er is nu zachte achtergrondmuziek voor het hele spel (zelf opgewekte akkoorden, standaard aan maar zacht), met aparte instellingen voor muziek, geluid en trillen. De tekenlussen maken geen nieuwe objecten meer per frame (effectenlijst, schudden, scène, tuinbezoekers); met een 4× vertraagde CPU op een klein scherm draait het spel op 60 beelden per seconde (gemiddeld 16,9 ms per frame). Een nieuwe test controleert dat elke tekst in Engels en Nederlands bestaat, met dezelfde plekken voor getallen; ongebruikte teksten en CSS uit versie 1 zijn opgeruimd, de service worker is robuuster gemaakt, alle schermen zijn in beide talen nagelopen zonder fouten, `npx cap sync` is gedraaid en de README beschrijft alle nieuwe onderdelen. Alle mijlpalen van versie 2 zijn klaar.
 
 ## Keuzes
 
@@ -143,6 +147,13 @@ Er zijn 30 prestaties (`core/achievements.ts`, met tests), van "First Bloom" en 
 - **Geen beloning voor prestaties (V13):** prestaties geven alleen een melding en een plek op de pagina; zaadjes en XP komen al uit de spellen, missies en kisten.
 - **Prestaties blijven behaald (V13):** een behaalde prestatie wordt opgeslagen en gaat nooit meer op slot, ook als bijvoorbeeld de tuin minder mooi wordt.
 
+- **Muziek start na de eerste tik (V14):** browsers laten geluid pas toe na een aanraking; de muziek begint daarom bij de eerste tik en loopt daarna door op alle schermen, tot je hem in de instellingen uitzet.
+- **Trillen uit te zetten (V14):** de instelling "Vibration" geldt voor alle trillingen bij grote zetten.
+- **README in het Nederlands (V14):** net als de rest van de projectdocumentatie; het spel zelf is standaard Engels.
+
 ## Open problemen
 
-Geen.
+- **Android-app niet gebouwd (V14):** net als bij versie 1 staat op deze computer geen Android SDK. `npx cap sync` is gedraaid, dus het Android-project bevat de nieuwste versie; bouwen gaat met Android Studio (zie README).
+- **iOS nog niet toegevoegd:** dat kan alleen op een Mac (zie README).
+- **`nachtwerk-v2.ps1` is leeg:** het bestand dat bij versie 2 werd meegeleverd heeft 0 bytes. Het nachtscript voor versie 2 doet dus niets; gebruik `nachtwerk.ps1` met de nieuwe prompt, of vul het bestand opnieuw.
+- **`npm audit` meldt nog steeds `tar`:** dezelfde ontwikkeltool-melding als in versie 1 (via `@capacitor/cli`); komt niet in het spel.

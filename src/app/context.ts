@@ -39,12 +39,6 @@ let save: SaveData = loadSave();
 let session: GameSession | null = null;
 let redraw: () => void = () => undefined;
 let root: HTMLElement | null = null;
-/** Run when the current screen is replaced, for example to stop its music. */
-let leaveScreen: () => void = () => undefined;
-
-export function onLeave(cleanup: () => void): void {
-  leaveScreen = cleanup;
-}
 
 export function setRoot(element: HTMLElement): void {
   root = element;
@@ -76,7 +70,7 @@ export function randomSeed(): number {
 }
 
 export function vibrate(pattern: number | number[]): void {
-  if (typeof navigator.vibrate === 'function') {
+  if (save.settings.vibration && typeof navigator.vibrate === 'function') {
     navigator.vibrate(pattern);
   }
 }
@@ -85,8 +79,6 @@ export function vibrate(pattern: number | number[]): void {
 export function show(screen: HTMLElement): void {
   session?.destroy();
   session = null;
-  leaveScreen();
-  leaveScreen = () => undefined;
   redraw = () => undefined;
   applyTheme(currentTheme());
   root?.replaceChildren(screen);

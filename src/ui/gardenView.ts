@@ -303,6 +303,8 @@ export function createGardenScreen(
 
   let width = 0;
   let height = 0;
+  /** Worked out when the garden changes, not every frame. */
+  let currentVisitors = visitors(state.garden, Date.now());
   const ctx = canvas.getContext('2d');
 
   function resize(): void {
@@ -348,7 +350,7 @@ export function createGardenScreen(
         drawDecoration(ctx, item.decoration, x, base, size, look, clock);
       }
     });
-    for (const visitor of visitors(state.garden, now)) {
+    for (const visitor of currentVisitors) {
       drawVisitor(ctx, visitor, width, height, clock);
     }
   }
@@ -380,6 +382,7 @@ export function createGardenScreen(
     overlay,
     update(next) {
       state = next;
+      currentVisitors = visitors(state.garden, Date.now());
       closePanel();
       refreshPanel();
       draw(performance.now());

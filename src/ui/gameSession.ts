@@ -21,7 +21,7 @@ import { type Praise, praiseFor, SEEDS_PER_MILESTONE } from '../core/scoring';
 import { formatNumber, t, type TextKey } from '../i18n';
 import type { Theme } from '../theme';
 import { DragController } from './input';
-import { type Aim, type CellPosition, GameRenderer } from './render';
+import { type Aim, type CellPosition, GameRenderer, type Scene } from './render';
 import { type GameScreen, hideOverlay, showOverlay } from './screens';
 
 export interface Appearance {
@@ -77,6 +77,8 @@ export class GameSession {
   private rakeColumns = false;
   private overTimer: number | undefined;
   private readonly abort = new AbortController();
+  /** Filled in again each frame instead of building a new scene object. */
+  private readonly scene: { -readonly [K in keyof Scene]: Scene[K] };
 
   constructor(
     private readonly screen: GameScreen,
@@ -84,6 +86,14 @@ export class GameSession {
   ) {
     this.level = options.level ?? null;
     this.state = this.level?.game ?? options.state;
+    this.scene = {
+      state: this.state,
+      theme: options.appearance().theme,
+      patterns: false,
+      drag: null,
+      returning: null,
+      aim: null,
+    };
     this.renderer = new GameRenderer(screen.canvas);
     this.drag = new DragController(screen.canvas, this.renderer, {
       pieceInSlot: (slot) => this.pieceInSlot(slot),
@@ -158,17 +168,14 @@ export class GameSession {
 
   private render(now: number): void {
     const { theme, patterns } = this.options.appearance();
-    this.renderer.draw(
-      {
-        state: this.state,
-        theme,
-        patterns,
-        drag: this.drag.dragView(),
-        returning: this.drag.returningView(now),
-        aim: this.aimTarget(),
-      },
-      now,
-    );
+    const scene = this.scene;
+    scene.state = this.state;
+    scene.theme = theme;
+    scene.patterns = patterns;
+    scene.drag = this.drag.dragView();
+    scene.returning = this.drag.returningView(now);
+    scene.aim = this.aimTarget();
+    this.renderer.draw(scene, now);
     if (this.renderer.hasEffects(now) || this.drag.isBusy() || this.aimed) {
       this.requestRender();
     }

@@ -1,13 +1,13 @@
 let context: AudioContext | null = null;
-let enabled = true;
+let soundOn = true;
 
 export function setSoundEnabled(on: boolean): void {
-  enabled = on;
+  soundOn = on;
 }
 
 /** Browsers only allow audio after a tap or click, so the context is made on first use. */
-function audio(): AudioContext | null {
-  if (!enabled || typeof AudioContext === 'undefined') {
+function audioContext(): AudioContext | null {
+  if (typeof AudioContext === 'undefined') {
     return null;
   }
   context ??= new AudioContext();
@@ -15,6 +15,11 @@ function audio(): AudioContext | null {
     void context.resume();
   }
   return context;
+}
+
+/** The context for sound effects, or `null` when sounds are turned off. */
+function audio(): AudioContext | null {
+  return soundOn ? audioContext() : null;
 }
 
 interface Tone {
@@ -129,11 +134,7 @@ const MUSIC_CHORDS: readonly (readonly number[])[] = [
 const CHORD_SECONDS = 4;
 
 let musicTimer: number | undefined;
-let musicVolume = 0.035;
-
-export function setMusicVolume(volume: number): void {
-  musicVolume = volume;
-}
+const MUSIC_VOLUME = 0.03;
 
 function playChord(ctx: AudioContext, notes: readonly number[], start: number): void {
   for (const frequency of notes) {
@@ -142,8 +143,8 @@ function playChord(ctx: AudioContext, notes: readonly number[], start: number): 
     oscillator.type = 'sine';
     oscillator.frequency.value = frequency;
     gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(musicVolume / notes.length, start + 1.2);
-    gain.gain.linearRampToValueAtTime(musicVolume / notes.length, start + CHORD_SECONDS - 0.8);
+    gain.gain.linearRampToValueAtTime(MUSIC_VOLUME / notes.length, start + 1.2);
+    gain.gain.linearRampToValueAtTime(MUSIC_VOLUME / notes.length, start + CHORD_SECONDS - 0.8);
     gain.gain.linearRampToValueAtTime(0.0001, start + CHORD_SECONDS + 0.6);
     oscillator.connect(gain).connect(ctx.destination);
     oscillator.start(start);
@@ -153,12 +154,14 @@ function playChord(ctx: AudioContext, notes: readonly number[], start: number): 
 
 /** Calm background music, generated as it plays; it keeps looping until stopped. */
 export function startMusic(): void {
-  stopMusic();
+  if (musicTimer !== undefined) {
+    return;
+  }
   let chord = 0;
   let next = 0;
   const schedule = () => {
-    const ctx = audio();
-    if (!ctx || musicVolume <= 0) {
+    const ctx = audioContext();
+    if (!ctx) {
       return;
     }
     next = Math.max(next, ctx.currentTime + 0.1);

@@ -5,7 +5,14 @@ const v1Save = {
   version: 1,
   bestScore: 1240,
   seeds: 37,
-  settings: { sound: false, theme: 'dark', colorblind: true, language: null },
+  settings: {
+    sound: false,
+    music: true,
+    vibration: true,
+    theme: 'dark',
+    colorblind: true,
+    language: null,
+  },
   streak: { current: 5, best: 8, lastDate: '2026-12-10', cans: 1, lastCanWeek: '2026-W50' },
   daily: { date: '2026-12-10', score: 1240, lines: 9 },
   garden: {
@@ -106,6 +113,8 @@ describe('parseSave', () => {
     expect(parsed.seeds).toBe(12);
     expect(parsed.settings).toEqual({
       sound: true,
+      music: true,
+      vibration: true,
       theme: 'light',
       colorblind: true,
       language: 'en',
