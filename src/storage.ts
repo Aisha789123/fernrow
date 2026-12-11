@@ -9,7 +9,9 @@ import {
   type SpecialPlant,
   STAGES,
 } from './core/garden';
+import { createJourney, type JourneyProgress } from './core/journey';
 import { createStreak, type StreakState } from './core/streak';
+import { TILE_KINDS, type TileKind } from './core/tiles';
 import { DEFAULT_LANGUAGE, type Language, LANGUAGES } from './i18n';
 import type { ThemeSetting } from './theme';
 
@@ -34,6 +36,7 @@ export interface SaveData {
   /** The first finished daily puzzle of the most recent day played. */
   readonly daily: DailyResult | null;
   readonly garden: GardenState;
+  readonly journey: JourneyProgress;
 }
 
 export function defaultSave(): SaveData {
@@ -45,6 +48,7 @@ export function defaultSave(): SaveData {
     streak: createStreak(),
     daily: null,
     garden: createGarden(),
+    journey: createJourney(),
   };
 }
 
@@ -117,6 +121,23 @@ function parseGarden(value: unknown): GardenState {
   };
 }
 
+function parseJourney(value: unknown): JourneyProgress {
+  const raw = asObject(value);
+  const stars: Record<number, number> = {};
+  for (const [key, entry] of Object.entries(asObject(raw.stars))) {
+    const id = Number(key);
+    const earned = count(entry, 0);
+    if (Number.isInteger(id) && id > 0 && earned > 0) {
+      stars[id] = Math.min(3, earned);
+    }
+  }
+  const seen = Array.isArray(raw.introsSeen) ? raw.introsSeen : [];
+  return {
+    stars,
+    introsSeen: TILE_KINDS.filter((kind: TileKind) => seen.includes(kind)),
+  };
+}
+
 function parseSettings(value: unknown, defaults: Settings): Settings {
   const raw = asObject(value);
   return {
@@ -148,6 +169,7 @@ function fromRaw(raw: Unknown): SaveData {
     streak: parseStreak(raw.streak, defaults.streak),
     daily: parseDaily(raw.daily),
     garden: parseGarden(raw.garden),
+    journey: parseJourney(raw.journey),
   };
 }
 

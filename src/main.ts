@@ -1,10 +1,19 @@
 import { Capacitor } from '@capacitor/core';
-import { playComboChime, playFanfare, playLineChime, playPlop, setSoundEnabled } from './audio';
+import {
+  playComboChime,
+  playFanfare,
+  playLineChime,
+  playPlop,
+  playStar,
+  setSoundEnabled,
+} from './audio';
 import { lineCount } from './core/board';
 import { createDailyGame, dailyResultFrom, isFirstResultOfDay } from './core/daily';
 import { toLocalDateString } from './core/dates';
 import { createGame, type GameState, seedsEarned } from './core/game';
 import { addSpecialPlant, grow, plant, type Purchase, SPECIAL_FOR_MILESTONE } from './core/garden';
+import { markIntroSeen, nextLevel, recordStars, winReward } from './core/journey';
+import { goalProgress, type LevelState, startLevel, starsFor } from './core/level';
 import { completeDaily, grantWeeklyCan, visibleStreak } from './core/streak';
 import {
   formatNumber,
@@ -17,7 +26,8 @@ import {
   translate,
 } from './i18n';
 import { loadSave, type SaveData, type Settings, writeSave } from './storage';
-import { applyTheme, resolveTheme, type Theme, type ThemeSetting } from './theme';
+import { GARDENS, getLevel, LEVELS } from './levels';
+import { applyTheme, resolveTheme, type Theme, type ThemeSetting, themeForGarden } from './theme';
 import { GameSession } from './ui/gameSession';
 import {
   createGameScreen,
@@ -29,6 +39,13 @@ import {
   showOverlay,
 } from './ui/screens';
 import { createGardenScreen, plantName } from './ui/gardenView';
+import {
+  createJourneyScreen,
+  showLevelLost,
+  showLevelStart,
+  showLevelWon,
+  showTileIntro,
+} from './ui/journeyView';
 import { formatShareText, shareText } from './ui/share';
 
 type GameMode = { kind: 'free' } | { kind: 'daily'; date: string };
@@ -62,6 +79,7 @@ function show(root: HTMLElement, screen: HTMLElement): void {
   session?.destroy();
   session = null;
   redraw = () => undefined;
+  applyTheme(currentTheme());
   root.replaceChildren(screen);
   window.scrollTo(0, 0);
 }
@@ -72,11 +90,13 @@ function showStart(root: HTMLElement): void {
     root,
     createStartScreen(
       {
+        journeyLevel: nextLevel(save.journey, LEVELS.length),
         streak: visibleStreak(save.streak, today()),
         cans: save.streak.cans,
         dailyDone: save.daily?.date === today(),
       },
       {
+        journey: () => showJourney(root),
         freePlay: () => startGame(root, { kind: 'free' }),
         daily: () => startGame(root, { kind: 'daily', date: today() }),
         garden: () => showGarden(root),
@@ -104,6 +124,113 @@ function showGarden(root: HTMLElement): void {
   show(root, screen.root);
   redraw = () => screen.update(save.garden, save.seeds);
   redraw();
+}
+
+function showJourney(root: HTMLElement): void {
+  const screen = createJourneyScreen({
+    progress: save.journey,
+    levels: LEVELS,
+    gardens: GARDENS,
+    back: () => showStart(root),
+    openLevel: (id) => openLevel(root, overlayHost(root), id),
+  });
+  show(root, screen);
+}
+
+/** The overlay of the current screen, or a fresh one for screens without their own. */
+function overlayHost(root: HTMLElement): HTMLElement {
+  const existing = root.querySelector<HTMLElement>(':scope > * > .overlay');
+  if (existing) {
+    return existing;
+  }
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  overlay.hidden = true;
+  root.firstElementChild?.append(overlay);
+  return overlay;
+}
+
+/** Shows the explanation card for a new tile first, then the start card of the level. */
+function openLevel(root: HTMLElement, overlay: HTMLElement, id: number): void {
+  const level = getLevel(id);
+  if (!level) {
+    return;
+  }
+  const close = () => hideOverlay(overlay);
+  const startCard = () => showLevelStart(overlay, level, () => playLevel(root, id), close);
+  const intro = level.introduces;
+  if (intro && !save.journey.introsSeen.includes(intro)) {
+    showTileIntro(overlay, intro, () => {
+      updateSave({ journey: markIntroSeen(save.journey, intro) });
+      startCard();
+    });
+    return;
+  }
+  startCard();
+}
+
+function playLevel(root: HTMLElement, id: number): void {
+  const level = getLevel(id);
+  if (!level) {
+    return;
+  }
+  const screen = createGameScreen('level');
+  show(root, screen.root);
+  const gardenTheme = () => themeForGarden(currentTheme(), level.garden);
+  applyTheme(gardenTheme());
+  const levelState = startLevel(level, randomSeed());
+  const current = new GameSession(screen, {
+    state: levelState.game,
+    level: levelState,
+    bestScore: save.bestScore,
+    savedSeeds: save.seeds,
+    appearance: () => ({ theme: gardenTheme(), patterns: save.settings.colorblind }),
+    reducedMotion: () => reducedMotionQuery.matches,
+    onMove: playMoveSounds,
+    vibrate,
+    onOver: () => undefined,
+    onLevelEnd: (result) => finishLevel(root, screen, result),
+  });
+  session = current;
+  redraw = () => {
+    applyTheme(gardenTheme());
+    current.requestRender();
+  };
+  screen.menuButton.addEventListener('click', () => showGameMenu(screen, current));
+}
+
+function finishLevel(root: HTMLElement, screen: GameScreen, result: LevelState): void {
+  const { level } = result;
+  const toMap = () => showJourney(root);
+  const retry = () => playLevel(root, level.id);
+  if (result.result === 'won') {
+    const stars = starsFor(result);
+    const seeds = winReward(stars, Boolean(level.bigBloom)) + seedsEarned(result.game);
+    updateSave({ journey: recordStars(save.journey, level.id, stars), seeds: save.seeds + seeds });
+    const next = getLevel(level.id + 1);
+    showLevelWon(
+      screen.overlay,
+      { level, stars, seeds, reducedMotion: reducedMotionQuery.matches, playStar },
+      next ? () => openLevel(root, screen.overlay, next.id) : null,
+      toMap,
+    );
+    return;
+  }
+  updateSave({ seeds: save.seeds + seedsEarned(result.game) });
+  showLevelLost(
+    screen.overlay,
+    level,
+    level.goals.map((goal) => goalProgress(result.game, goal)),
+    result.movesLeft <= 0,
+    retry,
+    toMap,
+  );
+}
+
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
 }
 
 function applySettings(): void {
@@ -193,11 +320,7 @@ function startGame(root: HTMLElement, mode: GameMode): void {
     appearance: () => ({ theme: currentTheme(), patterns: save.settings.colorblind }),
     reducedMotion: () => reducedMotionQuery.matches,
     onMove: playMoveSounds,
-    vibrate: (pattern) => {
-      if (typeof navigator.vibrate === 'function') {
-        navigator.vibrate(pattern);
-      }
-    },
+    vibrate,
     onOver: (state) => finishGame(root, screen, mode, state),
   });
   session = current;
@@ -206,7 +329,7 @@ function startGame(root: HTMLElement, mode: GameMode): void {
 }
 
 function showGameMenu(screen: GameScreen, current: GameSession): void {
-  if (current.getState().status === 'over') {
+  if (current.isFinished()) {
     return;
   }
   const close = () => hideOverlay(screen.overlay);

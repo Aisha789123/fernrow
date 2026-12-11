@@ -101,3 +101,11 @@ export function playFanfare(): void {
     bell(ctx, note, 0.3 + i * 0.09, 0.1),
   );
 }
+
+/** One bell per star on the win screen, each a little higher. */
+export function playStar(index: number): void {
+  const ctx = audio();
+  if (ctx) {
+    bell(ctx, 880 * 2 ** ((index * 4) / 12), 0, 0.12);
+  }
+}

@@ -1,5 +1,12 @@
 import { canPlace, lineCount } from '../core/board';
 import { endGame, type GameState, placeFromTray, replant } from '../core/game';
+import {
+  goalProgress,
+  type LevelState,
+  loseLevel,
+  playLevelMove,
+  updateLevelGame,
+} from '../core/level';
 import { getPiece } from '../core/pieces';
 import { type Praise, praiseFor } from '../core/scoring';
 import { formatNumber, t, type TextKey } from '../i18n';
@@ -15,6 +22,8 @@ export interface Appearance {
 
 export interface SessionOptions {
   readonly state: GameState;
+  /** Set when playing a Garden Journey level; the game state then comes from the level. */
+  readonly level?: LevelState;
   readonly bestScore: number;
   /** Seeds the player already had before this game, shown together with the new ones. */
   readonly savedSeeds: number;
@@ -23,6 +32,7 @@ export interface SessionOptions {
   readonly onMove?: (state: GameState) => void;
   readonly vibrate?: (pattern: number | number[]) => void;
   readonly onOver: (state: GameState) => void;
+  readonly onLevelEnd?: (level: LevelState) => void;
 }
 
 const PRAISE_TEXT: Record<Praise, TextKey> = {
@@ -37,6 +47,7 @@ const GAME_OVER_DELAY = 650;
 
 export class GameSession {
   private state: GameState;
+  private level: LevelState | null;
   private readonly renderer: GameRenderer;
   private readonly drag: DragController;
   private frameRequested = false;
@@ -48,7 +59,8 @@ export class GameSession {
     private readonly screen: GameScreen,
     private readonly options: SessionOptions,
   ) {
-    this.state = options.state;
+    this.level = options.level ?? null;
+    this.state = this.level?.game ?? options.state;
     this.renderer = new GameRenderer(screen.canvas);
     this.drag = new DragController(screen.canvas, this.renderer, {
       pieceInSlot: (slot) => this.pieceInSlot(slot),
@@ -74,6 +86,10 @@ export class GameSession {
 
   getState(): GameState {
     return this.state;
+  }
+
+  isFinished(): boolean {
+    return this.level ? this.level.result !== 'playing' : this.state.status === 'over';
   }
 
   resize(): void {
@@ -123,10 +139,12 @@ export class GameSession {
   private place(slot: number, row: number, col: number): void {
     const previous = this.state;
     const trayPiece = previous.tray[slot];
-    const next = placeFromTray(previous, slot, row, col);
+    const nextLevel = this.level ? playLevelMove(this.level, slot, row, col) : null;
+    const next = nextLevel ? nextLevel.game : placeFromTray(previous, slot, row, col);
     if (next === previous || !trayPiece || !next.lastMove) {
       return;
     }
+    this.level = nextLevel;
     const move = next.lastMove;
     const lines = lineCount(move.lines);
     const praise = praiseFor(lines, move.perfectClear);
@@ -155,18 +173,28 @@ export class GameSession {
 
   /** Ends the game straight away, for example from the menu. */
   finish(): void {
-    if (this.state.status === 'over') {
+    if (this.isFinished()) {
       return;
     }
-    this.state = endGame(this.state);
+    if (this.level) {
+      this.level = loseLevel(this.level);
+      this.state = this.level.game;
+    } else {
+      this.state = endGame(this.state);
+    }
     this.pickingReplant = false;
     this.afterChange(0);
   }
 
   private afterChange(overDelay: number): void {
     this.updateControls();
+    this.updateStats();
     this.requestRender();
-    if (this.state.status === 'over') {
+    const { level } = this;
+    if (level && level.result !== 'playing') {
+      window.clearTimeout(this.overTimer);
+      this.overTimer = window.setTimeout(() => this.options.onLevelEnd?.(level), overDelay);
+    } else if (!level && this.state.status === 'over') {
       window.clearTimeout(this.overTimer);
       this.overTimer = window.setTimeout(() => this.options.onOver(this.state), overDelay);
     } else if (this.state.status === 'stuck' && !this.pickingReplant) {
@@ -203,7 +231,7 @@ export class GameSession {
   }
 
   private toggleReplantPick(): void {
-    if (this.state.replantUsed || this.state.status === 'over') {
+    if (this.state.replantUsed || this.isFinished()) {
       return;
     }
     this.pickingReplant = !this.pickingReplant;
@@ -221,6 +249,9 @@ export class GameSession {
     if (this.state.tray[slot]) {
       this.pickingReplant = false;
       this.state = replant(this.state, slot);
+      if (this.level) {
+        this.level = updateLevelGame(this.level, this.state);
+      }
       this.options.onMove?.(this.state);
       this.afterChange(GAME_OVER_DELAY);
     }
@@ -230,13 +261,21 @@ export class GameSession {
   private updateControls(): void {
     const { replantButton, hint } = this.screen;
     replantButton.textContent = this.pickingReplant ? t('cancel') : t('replant');
-    replantButton.disabled = this.state.replantUsed || this.state.status === 'over';
+    replantButton.disabled = this.state.replantUsed || this.isFinished();
     replantButton.setAttribute('aria-pressed', String(this.pickingReplant));
     hint.textContent = this.pickingReplant ? t('replantPick') : '';
   }
 
   private updateStats(): void {
     this.screen.setCombo(this.state.combo, this.state.movesWithoutClear);
+    if (this.level) {
+      const { level } = this;
+      this.screen.setLevel(
+        level.movesLeft,
+        level.level.goals.map((goal) => goalProgress(level.game, goal)),
+      );
+      return;
+    }
     this.screen.setStats({
       score: this.state.score,
       best: Math.max(this.options.bestScore, this.state.score),

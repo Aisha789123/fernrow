@@ -689,3 +689,357 @@ button {
     animation: none;
   }
 }
+
+/* Level top bar: moves left and a chip per goal. */
+.stat-moves {
+  flex: 0 0 auto;
+  min-width: 76px;
+}
+
+.stat-warning .stat-value {
+  color: #d2621b;
+}
+
+.goal-bar {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.goal-chip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+  font-size: 1rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal-done {
+  background: color-mix(in srgb, var(--accent) 35%, var(--panel));
+  color: var(--accent-dark);
+}
+
+/* Garden Journey map */
+.journey-screen {
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: 0;
+}
+
+.journey-scroll {
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.journey-map {
+  position: relative;
+  width: var(--content-width);
+  margin: 0 auto;
+}
+
+.journey-garden {
+  position: absolute;
+  left: -16px;
+  right: -16px;
+  border-radius: 28px;
+}
+
+.journey-spring {
+  background: linear-gradient(180deg, rgba(201, 231, 182, 0.55), rgba(246, 183, 203, 0.35));
+}
+
+.journey-sunflower {
+  background: linear-gradient(180deg, rgba(255, 227, 161, 0.7), rgba(221, 231, 160, 0.55));
+}
+
+.journey-moonlit {
+  background: linear-gradient(180deg, rgba(120, 110, 200, 0.55), rgba(174, 188, 228, 0.55));
+}
+
+.journey-banner {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: var(--wood);
+  color: #fff8ec;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 var(--wood-dark);
+  transform: translateX(-50%);
+}
+
+.journey-lock {
+  position: absolute;
+  bottom: 70px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 18px;
+  background: var(--panel);
+  font-weight: 800;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+  transform: translateX(-50%);
+}
+
+.journey-path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.journey-path polyline {
+  fill: none;
+  stroke: var(--wood);
+  stroke-width: 10;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 18;
+  opacity: 0.7;
+}
+
+.level-node {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #173b17;
+  font-size: 1.3rem;
+  font-weight: 900;
+  box-shadow:
+    0 4px 0 var(--accent-dark),
+    var(--shadow-soft);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.level-node:active:not(:disabled) {
+  transform: translate(-50%, calc(-50% + 3px));
+}
+
+.level-node:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+
+.level-big {
+  width: 72px;
+  height: 72px;
+  border-radius: 40%;
+  background: #f27ba5;
+  color: #4a1529;
+  box-shadow:
+    0 4px 0 #c24f78,
+    var(--shadow-soft);
+}
+
+.level-current {
+  background: #f9c846;
+  color: #4d3a05;
+  box-shadow:
+    0 4px 0 #d9a21e,
+    0 0 0 0 rgba(249, 200, 70, 0.6);
+  animation: node-pulse 1.6s ease-out infinite;
+}
+
+.level-locked {
+  background: #d7d2c8;
+  color: #8a8478;
+  box-shadow: 0 4px 0 #b3ada1;
+  cursor: default;
+}
+
+.node-stars {
+  position: absolute;
+  bottom: -18px;
+  display: flex;
+  gap: 1px;
+}
+
+.node-stars svg {
+  width: 16px;
+  height: 16px;
+}
+
+.star svg path {
+  fill: #e5dfd3;
+  stroke: #c9c1b2;
+}
+
+.star-on svg path {
+  fill: #f9c846;
+  stroke: #d9a21e;
+}
+
+.level-locked .node-stars {
+  display: none;
+}
+
+@keyframes node-pulse {
+  0% {
+    box-shadow:
+      0 4px 0 #d9a21e,
+      0 0 0 0 rgba(249, 200, 70, 0.7);
+  }
+
+  100% {
+    box-shadow:
+      0 4px 0 #d9a21e,
+      0 0 0 18px rgba(249, 200, 70, 0);
+  }
+}
+
+/* Level cards */
+.level-card,
+.tile-intro,
+.win-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.level-garden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 800;
+  color: var(--text-soft);
+}
+
+.big-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f27ba5;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.goal-heading {
+  margin: 6px 0 0;
+  font-size: 1rem;
+}
+
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--empty-cell);
+  font-weight: 800;
+  text-align: left;
+}
+
+.goal-list-small {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.goal-list-small li {
+  font-size: 1.2rem;
+}
+
+.level-moves {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-weight: 800;
+}
+
+.tile-intro h3 {
+  margin: 4px 0 0;
+}
+
+.tile-intro p {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.win-stars {
+  display: flex;
+  gap: 8px;
+}
+
+.win-stars svg {
+  width: 64px;
+  height: 64px;
+}
+
+.win-stars .star {
+  animation: star-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.win-stars .star:nth-child(1) {
+  animation-delay: 300ms;
+}
+
+.win-stars .star:nth-child(2) {
+  transform: translateY(-12px);
+  animation-delay: 650ms;
+}
+
+.win-stars .star:nth-child(3) {
+  animation-delay: 1000ms;
+}
+
+@keyframes star-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-30deg);
+  }
+}
+
+.reward {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-current,
+  .win-stars .star {
+    animation: none;
+  }
+}

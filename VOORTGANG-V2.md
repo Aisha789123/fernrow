@@ -8,7 +8,7 @@
 - [x] V3 – Speciale tegels (logica)
 - [x] V4 – Levels: de motor
 - [x] V5 – Levels: 60 levels in 3 tuinen
-- [ ] V6 – Tuinreis-kaart
+- [x] V6 – Tuinreis-kaart
 - [ ] V7 – Power-ups (tuingereedschap)
 - [ ] V8 – Beloningen: kisten, XP en spelerslevel
 - [ ] V9 – Elke dag een reden om te spelen
@@ -44,6 +44,10 @@ Het raster heeft nu naast kleuren ook tegels (`core/tiles.ts`): bloemen (verzame
 
 Er zijn 60 zelf ontworpen levels in `src/levels/`: Spring Meadow (1–20), Sunflower Field (21–40) en Moonlit Pond (41–60), elk met eigen lucht- en heuvelkleuren (`themeForGarden`). Nieuwe tegels komen rustig binnen (bloemen 2, stenen 6, ijs 12, onkruid 22, bijen 30, gouden zaadjes 36; het veld `introduces` zegt waar de uitlegkaart moet komen) en elke 10e level is een Big Bloom-level. Een greedy bot (`core/bot.ts`) speelt de levels; daarmee zijn de zetten per level afgesteld, en een test eist dat de bot level 1–10 in minstens 80% van 20 seeds wint. Een tweede test laadt elk level en controleert dat de doelen haalbaar zijn. Volgende stap: V6, de Tuinreis-kaart met start-, win- en verliesschermen.
 
+### V6 – Tuinreis-kaart
+
+Er is een Tuinreis-kaart: een kronkelend pad omhoog door de drie tuinen, met ronde level-knoppen, sterren onder gespeelde levels, een kloppend huidig level, grijze toekomstige levels en een slot met "Collect 40/85 stars to open" op de tweede en derde tuin. Een level opent met een startkaart (doelen met icoontjes, aantal zetten, "Play"), en de eerste keer dat een tegel verschijnt komt eerst een korte uitlegkaart. Tijdens een level toont de bovenbalk de zetten en per doel wat er nog nodig is, in de kleuren van die tuin. Het winscherm laat de sterren één voor één binnenkomen met geluid en telt de zaadjes op; het verliesscherm toont wat er nog miste met "Try again". De voortgang (`core/journey.ts`, met tests) wordt bewaard. Volgende stap: V7, power-ups.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -73,6 +77,11 @@ Er zijn 60 zelf ontworpen levels in `src/levels/`: Spring Meadow (1–20), Sunfl
 - **Zetten afgesteld met de bot (V5):** de bot speelde elk level 20 keer met 99 zetten. Het aantal zetten is daarna gezet op een ruime marge boven wat de bot nodig had: bij level 1–10 het meest, bij latere levels minder. Het maximum is 40 zetten (level 1–9), 45 (level 10) en daarna 50 (60 voor Big Bloom-levels). Een mens met power-ups speelt beter dan deze bot.
 - **Moeilijkheid gemeten (V5):** met de echte zetten wint de bot level 1–10 in 85–100% van de pogingen, en levels 11–60 meestal in 40–90%. De laatste Big Bloom-levels zijn bewust het moeilijkst.
 - **Uitlegkaart in V6 (V5):** welke tegel een level introduceert staat in de leveldata; de kaart zelf hoort bij het startscherm van een level en komt in V6.
+
+- **Beloning voor een level (V6):** winnen geeft 10 + 5 per ster zaadjes (dubbel bij Big Bloom), plus de zaadjes uit het spel zelf. Verliezen geeft alleen de zaadjes uit het spel.
+- **Garden Journey op het startscherm (V6):** tot V12 staat de Tuinreis als eerste knop op het huidige startscherm, met het volgende level erbij.
+- **Power-ups op de startkaart (V6):** die komen in V7, als er power-ups zijn.
+- **Een tuin openen (V6):** een level kan gespeeld worden als het vorige gewonnen is én de tuin open is (40 sterren voor de tweede tuin, 85 voor de derde).
 
 ## Open problemen
 

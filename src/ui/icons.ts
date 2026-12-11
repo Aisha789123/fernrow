@@ -26,6 +26,18 @@ export const ICONS = {
   wateringCan: svg(
     '<path d="M5 9.5h9.5v8.2a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 17.7z" fill="#5AB0F0" stroke="#2F7FC0" stroke-width="1.2"/><path d="M14.5 11.5l5-3.5.8 1.2-4.8 4.6" fill="#5AB0F0" stroke="#2F7FC0" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 9.5a3.5 3.5 0 0 1 6.5 0" fill="none" stroke="#2F7FC0" stroke-width="1.4"/><circle cx="21" cy="7" r=".8" fill="#5AB0F0"/><circle cx="21.8" cy="9.2" r=".7" fill="#5AB0F0"/>',
   ),
+  lines: svg(
+    '<rect x="3" y="5" width="18" height="5" rx="2" fill="#6CC86A" stroke="#479C47" stroke-width="1.2"/><rect x="3" y="14" width="18" height="5" rx="2" fill="#5AB0F0" stroke="#2F7FC0" stroke-width="1.2"/>',
+  ),
+  moves: svg(
+    '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="#8C5A32" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 18.5h5l-2.5-2.5z" fill="#F9C846"/>',
+  ),
+  map: svg(
+    '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#C9E7B6" stroke="#5DAE5B" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#5DAE5B" stroke-width="1.4"/>',
+  ),
+  lock: svg(
+    '<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#B9B3A8" stroke="#7F786D" stroke-width="1.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#7F786D" stroke-width="1.8"/>',
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

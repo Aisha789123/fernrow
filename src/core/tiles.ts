@@ -18,6 +18,15 @@ export type Tile =
 
 export type TileKind = Tile['kind'];
 
+export const TILE_KINDS: readonly TileKind[] = [
+  'flower',
+  'stone',
+  'ice',
+  'weed',
+  'bee',
+  'goldenSeed',
+];
+
 /** One tile per board cell, in the same order as the board. */
 export type TileGrid = readonly (Tile | null)[];
 

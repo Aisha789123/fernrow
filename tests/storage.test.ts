@@ -39,7 +39,12 @@ describe('parseSave', () => {
   });
 
   it('reads a valid save', () => {
-    const save = { ...v1Save, version: 2, settings: { ...v1Save.settings, language: 'nl' } };
+    const save = {
+      ...v1Save,
+      version: 2,
+      settings: { ...v1Save.settings, language: 'nl' },
+      journey: { stars: { 1: 3, 2: 2 }, introsSeen: ['flower'] },
+    };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
 
@@ -152,5 +157,14 @@ describe('readSave', () => {
 
   it('starts fresh when nothing is stored', () => {
     expect(readSave(null, null)).toEqual(defaultSave());
+  });
+
+  it('repairs broken journey progress', () => {
+    const parsed = parseSave(
+      JSON.stringify({
+        journey: { stars: { 1: 5, x: 2, 3: -1, 4: 2 }, introsSeen: ['stone', 'dragon'] },
+      }),
+    );
+    expect(parsed.journey).toEqual({ stars: { 1: 3, 4: 2 }, introsSeen: ['stone'] });
   });
 });

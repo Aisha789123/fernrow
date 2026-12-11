@@ -1,4 +1,6 @@
+import type { GoalProgress } from '../core/level';
 import { formatNumber, streakText, t } from '../i18n';
+import { goalIcon } from './goalIcons';
 import { ICONS, type IconName } from './icons';
 
 type Child = Node | string;
@@ -29,6 +31,8 @@ export interface GameScreen {
   setStats(stats: { score: number; best: number; seeds: number }): void;
   /** Fills the combo meter; it fades as the moves without a clear add up. */
   setCombo(combo: number, movesWithoutClear: number): void;
+  /** In a level, the top bar shows the moves left and what each goal still needs. */
+  setLevel(movesLeft: number, goals: readonly GoalProgress[]): void;
 }
 
 export function iconElement(name: IconName): HTMLElement {
@@ -47,10 +51,14 @@ export function stat(icon: IconName, label: string): { element: HTMLElement; val
   return { element, value };
 }
 
-export function createGameScreen(): GameScreen {
+export function createGameScreen(mode: 'score' | 'level' = 'score'): GameScreen {
   const score = stat('star', t('score'));
   const best = stat('trophy', t('best'));
   const seeds = stat('seed', t('seeds'));
+  const moves = stat('moves', t('movesLeft'));
+  moves.element.classList.add('stat-moves');
+  const goalBar = el('div', { class: 'goal-bar' });
+  let shownGoals = '';
   const menuButton = el('button', {
     class: 'icon-button',
     type: 'button',
@@ -72,7 +80,13 @@ export function createGameScreen(): GameScreen {
   ]);
   const hint = el('p', { class: 'hint', 'aria-live': 'polite' });
   const root = el('main', { class: 'screen game-screen' }, [
-    el('header', { class: 'hud' }, [score.element, best.element, seeds.element, menuButton]),
+    el(
+      'header',
+      { class: 'hud' },
+      mode === 'level'
+        ? [moves.element, goalBar, menuButton]
+        : [score.element, best.element, seeds.element, menuButton],
+    ),
     comboMeter,
     boardArea,
     el('div', { class: 'game-actions' }, [replantButton, hint]),
@@ -96,6 +110,23 @@ export function createGameScreen(): GameScreen {
         String(active ? 1 - movesWithoutClear * 0.25 : 0.45),
       );
       comboLabel.textContent = combo >= 2 ? t('combo', { combo }) : t('comboLabel');
+    },
+    setLevel(movesLeft, goals) {
+      moves.value.textContent = String(movesLeft);
+      moves.element.classList.toggle('stat-warning', movesLeft <= 3);
+      const key = goals.map((goal) => `${goal.goal.type}:${goal.remaining}`).join('|');
+      if (key === shownGoals) {
+        return;
+      }
+      shownGoals = key;
+      goalBar.replaceChildren(
+        ...goals.map((progress) =>
+          el('span', { class: progress.done ? 'goal-chip goal-done' : 'goal-chip' }, [
+            goalIcon(progress.goal.type, 20),
+            el('span', {}, [progress.done ? '✓' : formatNumber(progress.remaining)]),
+          ]),
+        ),
+      );
     },
     setStats(stats) {
       score.value.textContent = formatNumber(stats.score);
@@ -180,12 +211,14 @@ const LEAF_LOGO =
   '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="11" fill="var(--accent)"/><path d="M32 48C20 44 18 30 32 16C46 30 44 44 32 48Z" fill="var(--background)"/><path d="M32 46V24" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/></svg>';
 
 export interface StartScreenData {
+  readonly journeyLevel: number;
   readonly streak: number;
   readonly cans: number;
   readonly dailyDone: boolean;
 }
 
 export interface StartScreenActions {
+  readonly journey: () => void;
   readonly freePlay: () => void;
   readonly daily: () => void;
   readonly garden: () => void;
@@ -216,6 +249,11 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
       el('span', {}, [iconElement('wateringCan'), t('wateringCans', { cans: data.cans })]),
     ]),
     el('nav', { class: 'start-menu' }, [
+      menuButton(
+        t('gardenJourney'),
+        actions.journey,
+        t('levelNumber', { level: data.journeyLevel }),
+      ),
       menuButton(t('playFree'), actions.freePlay),
       menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
       menuButton(t('garden'), actions.garden),
