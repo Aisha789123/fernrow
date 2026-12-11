@@ -5,8 +5,10 @@ export interface DragHandlers {
   pieceInSlot(slot: number): Piece | null;
   canDrop(slot: number, landing: CellPosition): boolean;
   drop(slot: number, landing: CellPosition): void;
-  /** Used instead of dragging while the player is choosing a piece to replant. */
+  /** Used instead of dragging while a power-up is aimed at the tray. */
   tapSlot(slot: number): boolean;
+  /** Used while a power-up is aimed at the board; returns whether the tap was taken. */
+  tapBoard(cell: CellPosition): boolean;
   changed(): void;
 }
 
@@ -88,6 +90,10 @@ export class DragController {
     const point = this.localPoint(event);
     const slot = this.renderer.slotAt(point);
     if (slot === null) {
+      const cell = this.renderer.cellAt(point);
+      if (cell && this.handlers.tapBoard(cell)) {
+        event.preventDefault();
+      }
       return;
     }
     if (this.handlers.tapSlot(slot)) {

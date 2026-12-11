@@ -43,8 +43,11 @@ export interface Scene {
   readonly drag: DragView | null;
   /** A piece sliding back to the tray after a drop that did not fit. */
   readonly returning: DragView | null;
-  readonly pickingReplant: boolean;
+  /** What an aimed power-up can target, so the targets can be marked. */
+  readonly aim: Aim;
 }
+
+export type Aim = 'tray' | 'cells' | 'rows' | 'cols' | null;
 
 const MAX_WIDTH = 480;
 const SIDE_MARGIN = 32;
@@ -172,6 +175,7 @@ export class GameRenderer {
     if (scene.drag) {
       this.drawLanding(scene, scene.drag);
     }
+    this.drawAim(scene, now);
     ctx.restore();
 
     this.drawTray(scene, now);
@@ -257,7 +261,7 @@ export class GameRenderer {
     const { state, theme } = scene;
     const hiddenSlot = scene.drag?.slot ?? scene.returning?.slot ?? null;
 
-    if (scene.pickingReplant) {
+    if (scene.aim === 'tray') {
       ctx.strokeStyle = theme.accentDark;
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 6]);
@@ -298,6 +302,36 @@ export class GameRenderer {
       this.drawPiece(scene, piece, slot.colorIndex, origin, layout.trayCell, slot.tile);
       ctx.restore();
     });
+  }
+
+  /** Pulsing dashed outlines on everything an aimed shovel or rake can be used on. */
+  private drawAim(scene: Scene, now: number): void {
+    const { aim, state, theme } = scene;
+    if (aim !== 'cells' && aim !== 'rows' && aim !== 'cols') {
+      return;
+    }
+    const { ctx, layout } = this;
+    const { cell } = layout;
+    const size = cell * BOARD_SIZE;
+    ctx.save();
+    ctx.strokeStyle = theme.id === 'light' ? '#FFFFFF' : '#F9C846';
+    ctx.globalAlpha = 0.55 + 0.35 * Math.sin(now / 180);
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 5]);
+    for (let i = 0; i < BOARD_SIZE; i++) {
+      if (aim === 'rows') {
+        ctx.strokeRect(2, i * cell + 3, size - 4, cell - 6);
+      } else if (aim === 'cols') {
+        ctx.strokeRect(i * cell + 3, 2, cell - 6, size - 4);
+      } else {
+        for (let col = 0; col < BOARD_SIZE; col++) {
+          if (state.board[cellIndex(i, col)] !== 0) {
+            ctx.strokeRect(col * cell + 4, i * cell + 4, cell - 8, cell - 8);
+          }
+        }
+      }
+    }
+    ctx.restore();
   }
 
   private drawPiece(

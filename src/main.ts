@@ -13,7 +13,8 @@ import { toLocalDateString } from './core/dates';
 import { createGame, type GameState, seedsEarned } from './core/game';
 import { addSpecialPlant, grow, plant, type Purchase, SPECIAL_FOR_MILESTONE } from './core/garden';
 import { markIntroSeen, nextLevel, recordStars, winReward } from './core/journey';
-import { goalProgress, type LevelState, startLevel, starsFor } from './core/level';
+import { addExtraMoves, goalProgress, type LevelState, startLevel, starsFor } from './core/level';
+import { mostPlentiful, type PowerUp, usePowerUp } from './core/powerups';
 import { completeDaily, grantWeeklyCan, visibleStreak } from './core/streak';
 import {
   formatNumber,
@@ -28,13 +29,14 @@ import {
 import { loadSave, type SaveData, type Settings, writeSave } from './storage';
 import { GARDENS, getLevel, LEVELS } from './levels';
 import { applyTheme, resolveTheme, type Theme, type ThemeSetting, themeForGarden } from './theme';
-import { GameSession } from './ui/gameSession';
+import { GameSession, type PowerUpAccess } from './ui/gameSession';
 import {
   createGameScreen,
   createSettingsScreen,
   createStartScreen,
   type GameScreen,
   hideOverlay,
+  POWER_NAME,
   progressBar,
   showOverlay,
 } from './ui/screens';
@@ -157,7 +159,8 @@ function openLevel(root: HTMLElement, overlay: HTMLElement, id: number): void {
     return;
   }
   const close = () => hideOverlay(overlay);
-  const startCard = () => showLevelStart(overlay, level, () => playLevel(root, id), close);
+  const startCard = () =>
+    showLevelStart(overlay, level, save.inventory, () => playLevel(root, id), close);
   const intro = level.introduces;
   if (intro && !save.journey.introsSeen.includes(intro)) {
     showTileIntro(overlay, intro, () => {
@@ -184,12 +187,13 @@ function playLevel(root: HTMLElement, id: number): void {
     level: levelState,
     bestScore: save.bestScore,
     savedSeeds: save.seeds,
+    powerUps: powerUpAccess,
     appearance: () => ({ theme: gardenTheme(), patterns: save.settings.colorblind }),
     reducedMotion: () => reducedMotionQuery.matches,
     onMove: playMoveSounds,
     vibrate,
     onOver: () => undefined,
-    onLevelEnd: (result) => finishLevel(root, screen, result),
+    onLevelEnd: (result) => finishLevel(root, screen, current, result),
   });
   session = current;
   redraw = () => {
@@ -199,7 +203,12 @@ function playLevel(root: HTMLElement, id: number): void {
   screen.menuButton.addEventListener('click', () => showGameMenu(screen, current));
 }
 
-function finishLevel(root: HTMLElement, screen: GameScreen, result: LevelState): void {
+function finishLevel(
+  root: HTMLElement,
+  screen: GameScreen,
+  current: GameSession,
+  result: LevelState,
+): void {
   const { level } = result;
   const toMap = () => showJourney(root);
   const retry = () => playLevel(root, level.id);
@@ -216,16 +225,48 @@ function finishLevel(root: HTMLElement, screen: GameScreen, result: LevelState):
     );
     return;
   }
-  updateSave({ seeds: save.seeds + seedsEarned(result.game) });
+  const outOfMoves = result.movesLeft <= 0;
+  const tradeIn = mostPlentiful(save.inventory);
+  const extraMoves =
+    outOfMoves && !result.extraMovesUsed && tradeIn
+      ? [
+          {
+            label: t('extraMoves', { tool: t(POWER_NAME[tradeIn]) }),
+            onClick: () => {
+              if (powerUpAccess.spend(tradeIn)) {
+                current.continueLevel(addExtraMoves(result));
+              }
+            },
+          },
+        ]
+      : [];
   showLevelLost(
     screen.overlay,
     level,
     level.goals.map((goal) => goalProgress(result.game, goal)),
-    result.movesLeft <= 0,
-    retry,
-    toMap,
+    outOfMoves,
+    () => {
+      updateSave({ seeds: save.seeds + seedsEarned(result.game) });
+      retry();
+    },
+    () => {
+      updateSave({ seeds: save.seeds + seedsEarned(result.game) });
+      toMap();
+    },
+    extraMoves,
   );
 }
+
+const powerUpAccess: PowerUpAccess = {
+  inventory: () => save.inventory,
+  spend: (kind: PowerUp) => {
+    const inventory = usePowerUp(save.inventory, kind);
+    if (inventory) {
+      updateSave({ inventory });
+    }
+    return inventory !== null;
+  },
+};
 
 function vibrate(pattern: number | number[]): void {
   if (typeof navigator.vibrate === 'function') {
@@ -317,6 +358,7 @@ function startGame(root: HTMLElement, mode: GameMode): void {
     state: mode.kind === 'daily' ? createDailyGame(mode.date) : createGame({ seed: randomSeed() }),
     bestScore: save.bestScore,
     savedSeeds: save.seeds,
+    powerUps: mode.kind === 'daily' ? undefined : powerUpAccess,
     appearance: () => ({ theme: currentTheme(), patterns: save.settings.colorblind }),
     reducedMotion: () => reducedMotionQuery.matches,
     onMove: playMoveSounds,

@@ -10,6 +10,7 @@ import {
   STAGES,
 } from './core/garden';
 import { createJourney, type JourneyProgress } from './core/journey';
+import { createInventory, type Inventory, POWER_UPS } from './core/powerups';
 import { createStreak, type StreakState } from './core/streak';
 import { TILE_KINDS, type TileKind } from './core/tiles';
 import { DEFAULT_LANGUAGE, type Language, LANGUAGES } from './i18n';
@@ -37,6 +38,7 @@ export interface SaveData {
   readonly daily: DailyResult | null;
   readonly garden: GardenState;
   readonly journey: JourneyProgress;
+  readonly inventory: Inventory;
 }
 
 export function defaultSave(): SaveData {
@@ -49,6 +51,7 @@ export function defaultSave(): SaveData {
     daily: null,
     garden: createGarden(),
     journey: createJourney(),
+    inventory: createInventory(),
   };
 }
 
@@ -138,6 +141,15 @@ function parseJourney(value: unknown): JourneyProgress {
   };
 }
 
+function parseInventory(value: unknown, defaults: Inventory): Inventory {
+  const raw = asObject(value);
+  const inventory = { ...defaults };
+  for (const kind of POWER_UPS) {
+    inventory[kind] = count(raw[kind], defaults[kind]);
+  }
+  return inventory;
+}
+
 function parseSettings(value: unknown, defaults: Settings): Settings {
   const raw = asObject(value);
   return {
@@ -170,6 +182,7 @@ function fromRaw(raw: Unknown): SaveData {
     daily: parseDaily(raw.daily),
     garden: parseGarden(raw.garden),
     journey: parseJourney(raw.journey),
+    inventory: parseInventory(raw.inventory, defaults.inventory),
   };
 }
 

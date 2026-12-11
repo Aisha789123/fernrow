@@ -1,5 +1,6 @@
 import type { GoalProgress } from '../core/level';
-import { formatNumber, streakText, t } from '../i18n';
+import { type Inventory, POWER_UPS, type PowerUp } from '../core/powerups';
+import { formatNumber, streakText, t, type TextKey } from '../i18n';
 import { goalIcon } from './goalIcons';
 import { ICONS, type IconName } from './icons';
 
@@ -26,14 +27,25 @@ export interface GameScreen {
   readonly boardArea: HTMLElement;
   readonly menuButton: HTMLButtonElement;
   readonly overlay: HTMLElement;
-  readonly replantButton: HTMLButtonElement;
+  readonly powerButtons: Readonly<Record<PowerUp, HTMLButtonElement>>;
+  /** Switches the rake between rows and columns while it is aimed. */
+  readonly rakeToggle: HTMLButtonElement;
   readonly hint: HTMLElement;
+  /** Shows the counts, hides the bar where power-ups are not allowed, and marks the aimed one. */
+  setPowerUps(inventory: Inventory, allowed: boolean, active: PowerUp | null): void;
   setStats(stats: { score: number; best: number; seeds: number }): void;
   /** Fills the combo meter; it fades as the moves without a clear add up. */
   setCombo(combo: number, movesWithoutClear: number): void;
   /** In a level, the top bar shows the moves left and what each goal still needs. */
   setLevel(movesLeft: number, goals: readonly GoalProgress[]): void;
 }
+
+export const POWER_NAME: Record<PowerUp, TextKey> = {
+  shovel: 'powerShovel',
+  rake: 'powerRake',
+  sunbeam: 'powerSunbeam',
+  replant: 'powerReplant',
+};
 
 export function iconElement(name: IconName): HTMLElement {
   const holder = el('span', { class: 'icon' });
@@ -75,9 +87,27 @@ export function createGameScreen(mode: 'score' | 'level' = 'score'): GameScreen 
   const canvas = el('canvas', { class: 'board-canvas', role: 'img', 'aria-label': t('board') });
   const boardArea = el('div', { class: 'board-area' }, [canvas]);
   const overlay = el('div', { class: 'overlay', hidden: '' });
-  const replantButton = el('button', { class: 'button button-small', type: 'button' }, [
-    t('replant'),
-  ]);
+  const powerButtons = {} as Record<PowerUp, HTMLButtonElement>;
+  const powerCounts = {} as Record<PowerUp, HTMLElement>;
+  for (const kind of POWER_UPS) {
+    const countBadge = el('span', { class: 'power-count' }, ['0']);
+    const powerButton = el('button', { class: 'power-button', type: 'button' }, [
+      iconElement(kind),
+      countBadge,
+    ]);
+    powerButtons[kind] = powerButton;
+    powerCounts[kind] = countBadge;
+  }
+  const powerBar = el(
+    'div',
+    { class: 'power-bar' },
+    POWER_UPS.map((kind) => powerButtons[kind]),
+  );
+  const rakeToggle = el('button', {
+    class: 'button button-small rake-toggle',
+    type: 'button',
+    hidden: '',
+  });
   const hint = el('p', { class: 'hint', 'aria-live': 'polite' });
   const root = el('main', { class: 'screen game-screen' }, [
     el(
@@ -89,7 +119,10 @@ export function createGameScreen(mode: 'score' | 'level' = 'score'): GameScreen 
     ),
     comboMeter,
     boardArea,
-    el('div', { class: 'game-actions' }, [replantButton, hint]),
+    el('div', { class: 'game-actions' }, [
+      powerBar,
+      el('div', { class: 'hint-row' }, [hint, rakeToggle]),
+    ]),
     overlay,
   ]);
 
@@ -99,8 +132,23 @@ export function createGameScreen(mode: 'score' | 'level' = 'score'): GameScreen 
     boardArea,
     menuButton,
     overlay,
-    replantButton,
+    powerButtons,
+    rakeToggle,
     hint,
+    setPowerUps(inventory, allowed, active) {
+      powerBar.hidden = !allowed;
+      for (const kind of POWER_UPS) {
+        const count = inventory[kind];
+        powerCounts[kind].textContent = String(count);
+        const powerButton = powerButtons[kind];
+        powerButton.disabled = count === 0 && active !== kind;
+        powerButton.setAttribute('aria-pressed', String(active === kind));
+        powerButton.setAttribute(
+          'aria-label',
+          t('powerUpCount', { tool: t(POWER_NAME[kind]), count }),
+        );
+      }
+    },
     setCombo(combo, movesWithoutClear) {
       const active = combo >= 1;
       comboMeter.classList.toggle('combo-active', active);

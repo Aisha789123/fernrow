@@ -60,7 +60,7 @@ export type TileChances = Readonly<Record<PieceTileKind, number>>;
 
 export const NO_TILE_CHANCES: TileChances = { flower: 0, goldenSeed: 0, bee: 0 };
 
-/** `stuck` means no piece fits but the player can still rescue the game. */
+/** `stuck` means no piece fits; a power-up may still rescue the game. */
 export type GameStatus = 'playing' | 'stuck' | 'over';
 
 /** What happened during the last move, so the screen can animate it. */
@@ -99,7 +99,6 @@ export interface GameState {
   readonly buds: readonly number[];
   readonly linesCleared: number;
   readonly collected: Collected;
-  readonly replantUsed: boolean;
   readonly piecesPlaced: number;
   /** The game ends after this many pieces; `null` means no limit. */
   readonly pieceLimit: number | null;
@@ -178,7 +177,7 @@ export function withStatus(state: GameState): GameState {
   if (anyPieceFits(state)) {
     return { ...state, status: 'playing' };
   }
-  return { ...state, status: state.replantUsed ? 'over' : 'stuck' };
+  return { ...state, status: 'stuck' };
 }
 
 export function createGame({
@@ -205,7 +204,6 @@ export function createGame({
     buds,
     linesCleared: 0,
     collected: NO_COLLECTED,
-    replantUsed: false,
     piecesPlaced: 0,
     pieceLimit,
     smartDealing,
@@ -325,15 +323,9 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
   });
 }
 
-/** Swaps one tray piece for a new random one; allowed once per game. */
-export function replant(state: GameState, slot: number): GameState {
-  if (state.replantUsed || state.status === 'over' || !state.tray[slot]) {
-    return state;
-  }
-  const rng = createRng(state.rngState);
-  const [fresh] = deal(rng, state.board, 1, state.smartDealing, state.tileChances);
-  const tray = state.tray.map((current, i) => (i === slot ? (fresh ?? current) : current));
-  return withStatus({ ...state, tray, replantUsed: true, rngState: rng.state, lastMove: null });
+/** Three new pieces for the tray, dealt the way this game deals. */
+export function dealFresh(rng: Rng, state: GameState): TrayPiece[] {
+  return deal(rng, state.board, TRAY_SIZE, state.smartDealing, state.tileChances);
 }
 
 /** Ends a game the player no longer wants to continue, for example when stuck. */

@@ -7,12 +7,13 @@ import {
   totalStars,
 } from '../core/journey';
 import type { GardenId, GoalProgress, LevelDefinition } from '../core/level';
+import { type Inventory, POWER_UPS } from '../core/powerups';
 import type { TileKind } from '../core/tiles';
 import { formatNumber, t, type TextKey } from '../i18n';
 import type { GardenInfo } from '../levels';
 import { goalIcon, goalText, tileIcon } from './goalIcons';
 import { ICONS } from './icons';
-import { button, el, iconElement, type PanelButton, showOverlay } from './screens';
+import { button, el, iconElement, type PanelButton, POWER_NAME, showOverlay } from './screens';
 
 const NODE_SPACING = 92;
 const GARDEN_HEADER = 70;
@@ -160,6 +161,7 @@ export function createJourneyScreen(options: JourneyScreenOptions): HTMLElement 
 export function showLevelStart(
   overlay: HTMLElement,
   level: LevelDefinition,
+  inventory: Inventory,
   play: () => void,
   close: () => void,
 ): void {
@@ -181,6 +183,18 @@ export function showLevelStart(
       iconElement('moves'),
       t('movesCount', { moves: level.moves }),
     ]),
+    el('h3', { class: 'goal-heading' }, [t('yourTools')]),
+    el(
+      'div',
+      { class: 'tool-row' },
+      POWER_UPS.map((kind) => {
+        const label = t('powerUpCount', { tool: t(POWER_NAME[kind]), count: inventory[kind] });
+        return el('span', { class: 'tool-chip', role: 'img', 'aria-label': label }, [
+          iconElement(kind),
+          String(inventory[kind]),
+        ]);
+      }),
+    ),
   ]);
   showOverlay(overlay, {
     title: t('levelNumber', { level: level.id }),

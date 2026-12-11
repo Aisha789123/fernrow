@@ -44,6 +44,7 @@ describe('parseSave', () => {
       version: 2,
       settings: { ...v1Save.settings, language: 'nl' },
       journey: { stars: { 1: 3, 2: 2 }, introsSeen: ['flower'] },
+      inventory: { shovel: 0, rake: 5, sunbeam: 1, replant: 2 },
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
@@ -119,6 +120,15 @@ describe('migrateFromV1', () => {
     expect(migrated.settings.sound).toBe(false);
     expect(migrated.settings.theme).toBe('dark');
     expect(migrated.settings.colorblind).toBe(true);
+  });
+
+  it('gives version 1 players the starting power-ups', () => {
+    expect(migrateFromV1(JSON.stringify(v1Save)).inventory).toEqual({
+      shovel: 2,
+      rake: 2,
+      sunbeam: 2,
+      replant: 2,
+    });
   });
 
   it('switches a player who never chose a language to English', () => {

@@ -38,6 +38,18 @@ export const ICONS = {
   lock: svg(
     '<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="#B9B3A8" stroke="#7F786D" stroke-width="1.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="#7F786D" stroke-width="1.8"/>',
   ),
+  shovel: svg(
+    '<path d="M16.5 3.5l4 4-2 2-4-4z" fill="#BC8552" stroke="#8C5A32" stroke-width="1.2" stroke-linejoin="round"/><path d="M15.5 6.5l-6 6" stroke="#8C5A32" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 10.5l3 3-4.5 5.5c-1.6 1.6-4.2 1.6-5.6 0-1.6-1.6-1.6-4 0-5.6z" fill="#B5C2CC" stroke="#6F7E8A" stroke-width="1.2" stroke-linejoin="round"/>',
+  ),
+  rake: svg(
+    '<path d="M12 21V9" stroke="#BC8552" stroke-width="2.2" stroke-linecap="round"/><path d="M4 9h16" stroke="#6F7E8A" stroke-width="2.4" stroke-linecap="round"/><path d="M5 9v4M9 9v4M13 9v4M17 9v4M20 9v4" stroke="#6F7E8A" stroke-width="1.8" stroke-linecap="round"/>',
+  ),
+  sunbeam: svg(
+    '<circle cx="12" cy="12" r="4.6" fill="#F9C846" stroke="#D9A21E" stroke-width="1.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#F79A4D" stroke-width="1.8" stroke-linecap="round"/>',
+  ),
+  replant: svg(
+    '<path d="M12 21v-7" stroke="#5DAE5B" stroke-width="2" stroke-linecap="round"/><path d="M12 15c-3.6 0-5.6-2.4-5.4-5.6 3.4 0 5.4 2 5.4 5.6zM12 13c0-3.6 2-6 5.6-6 .2 3.4-2 6-5.6 6z" fill="#6CC86A" stroke="#479C47" stroke-width="1.1"/><path d="M4 21h16" stroke="#8C5A32" stroke-width="2" stroke-linecap="round"/><path d="M19 3.5a4 4 0 0 1 1.2 4.6M20.6 4.6l-.4 3.5-3.3-.9" fill="none" stroke="#5AB0F0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -7,7 +7,6 @@ import {
   endGame,
   type GameState,
   placeFromTray,
-  replant,
   seedsEarned,
   trayPieces,
   TRAY_SIZE,
@@ -68,7 +67,6 @@ describe('createGame', () => {
     expect(game.tray.every((slot) => slot !== null)).toBe(true);
     expect(game.status).toBe('playing');
     expect(game.score).toBe(0);
-    expect(game.replantUsed).toBe(false);
   });
 
   it('deals the same pieces for the same seed', () => {
@@ -139,7 +137,7 @@ describe('game over', () => {
     (Math.floor(i / 8) + (i % 8)) % 3 === 0 ? 0 : 1,
   );
 
-  it('is stuck, not over, while replanting is still possible', () => {
+  it('is stuck when nothing fits, so a power-up can still rescue it', () => {
     const game = gameWith({
       board: almostFull,
       tray: [{ pieceId: 'single-0', colorIndex: 0 }, { pieceId: 'square3-0', colorIndex: 1 }, null],
@@ -147,15 +145,6 @@ describe('game over', () => {
     const next = placeFromTray(game, 0, 0, 0);
     expect(anyPieceFits(next)).toBe(false);
     expect(next.status).toBe('stuck');
-  });
-
-  it('is over when nothing fits and replanting was used', () => {
-    const game = gameWith({
-      board: almostFull,
-      replantUsed: true,
-      tray: [{ pieceId: 'single-0', colorIndex: 0 }, { pieceId: 'square3-0', colorIndex: 1 }, null],
-    });
-    expect(placeFromTray(game, 0, 0, 0).status).toBe('over');
   });
 
   it('keeps playing while one piece still fits', () => {
@@ -187,48 +176,6 @@ describe('game over', () => {
     expect(over.status).toBe('over');
     expect(canPlaceFromTray(over, 0, 0, 0)).toBe(false);
     expect(placeFromTray(over, 0, 0, 0)).toBe(over);
-  });
-});
-
-describe('replant', () => {
-  it('swaps one piece and can only be used once', () => {
-    const game = createGame({ seed: 10 });
-    const once = replant(game, 1);
-    expect(once.replantUsed).toBe(true);
-    expect(once.tray[0]).toEqual(game.tray[0]);
-    expect(once.tray[2]).toEqual(game.tray[2]);
-    expect(once.rngState).not.toBe(game.rngState);
-    expect(replant(once, 1)).toBe(once);
-  });
-
-  it('can rescue a stuck game', () => {
-    const game = gameWith({
-      board: boardWithFreeCells([[2, 2]]),
-      status: 'stuck',
-      tray: [{ pieceId: 'square3-0', colorIndex: 0 }, null, null],
-    });
-    let rescued: GameState | null = null;
-    for (let seed = 0; seed < 200 && !rescued; seed++) {
-      const result = replant({ ...game, rngState: seed }, 0);
-      if (result.tray[0]?.pieceId === 'single-0') {
-        rescued = result;
-      }
-    }
-    expect(rescued?.status).toBe('playing');
-  });
-
-  it('ends the game when the new piece does not fit either', () => {
-    const game = gameWith({
-      board: boardWithFreeCells([]),
-      status: 'stuck',
-      tray: [{ pieceId: 'square3-0', colorIndex: 0 }, null, null],
-    });
-    expect(replant(game, 0).status).toBe('over');
-  });
-
-  it('ignores an empty slot', () => {
-    const game = gameWith({ tray: [null, { pieceId: 'single-0', colorIndex: 0 }, null] });
-    expect(replant(game, 0)).toBe(game);
   });
 });
 

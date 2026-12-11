@@ -9,7 +9,7 @@
 - [x] V4 – Levels: de motor
 - [x] V5 – Levels: 60 levels in 3 tuinen
 - [x] V6 – Tuinreis-kaart
-- [ ] V7 – Power-ups (tuingereedschap)
+- [x] V7 – Power-ups (tuingereedschap)
 - [ ] V8 – Beloningen: kisten, XP en spelerslevel
 - [ ] V9 – Elke dag een reden om te spelen
 - [ ] V10 – Tuin 2.0: een echte tuin
@@ -48,6 +48,10 @@ Er zijn 60 zelf ontworpen levels in `src/levels/`: Spring Meadow (1–20), Sunfl
 
 Er is een Tuinreis-kaart: een kronkelend pad omhoog door de drie tuinen, met ronde level-knoppen, sterren onder gespeelde levels, een kloppend huidig level, grijze toekomstige levels en een slot met "Collect 40/85 stars to open" op de tweede en derde tuin. Een level opent met een startkaart (doelen met icoontjes, aantal zetten, "Play"), en de eerste keer dat een tegel verschijnt komt eerst een korte uitlegkaart. Tijdens een level toont de bovenbalk de zetten en per doel wat er nog nodig is, in de kleuren van die tuin. Het winscherm laat de sterren één voor één binnenkomen met geluid en telt de zaadjes op; het verliesscherm toont wat er nog miste met "Try again". De voortgang (`core/journey.ts`, met tests) wordt bewaard. Volgende stap: V7, power-ups.
 
+### V7 – Power-ups (tuingereedschap)
+
+Er is tuingereedschap (`core/powerups.ts`, met tests): de schep haalt één vakje of tegel helemaal weg, de hark wist een gekozen rij of kolom, de zonnestraal maakt van een blokje in de bak één vakje, en verplanten vervangt alle drie blokjes. Onder de bak staat een balk met de vier power-ups en hun aantal; aantikken zet de richt-stand aan (met gestippelde markering en een hint, en bij de hark een knop om tussen rij en kolom te wisselen), nog een keer tikken annuleert. Nieuwe spelers (ook uit versie 1) beginnen met 2 van elk; ze werken in alle modi behalve de dagpuzzel. Past er niets meer, dan kun je een power-up gebruiken, en na een verloren level kun je één keer +5 zetten krijgen in ruil voor een power-up. Volgende stap: V8, kisten, XP en spelerslevels.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -82,6 +86,11 @@ Er is een Tuinreis-kaart: een kronkelend pad omhoog door de drie tuinen, met ron
 - **Garden Journey op het startscherm (V6):** tot V12 staat de Tuinreis als eerste knop op het huidige startscherm, met het volgende level erbij.
 - **Power-ups op de startkaart (V6):** die komen in V7, als er power-ups zijn.
 - **Een tuin openen (V6):** een level kan gespeeld worden als het vorige gewonnen is én de tuin open is (40 sterren voor de tweede tuin, 85 voor de derde).
+
+- **Oude "Verplanten" vervangen (V7):** de eenmalige gratis verplant-knop uit versie 1 is weg; vastlopen kan nu alleen met een power-up worden opgelost. Zonder power-ups (of in de dagpuzzel) is het potje dan voorbij.
+- **Gereedschap graaft alles weg (V7):** schep en hark halen een steen in één keer weg en tellen hem mee voor het doel; een bij gaat bij gereedschap niet af. Een hark op een lege lijn kost niets.
+- **+5 zetten (V7):** het spel ruilt automatisch de power-up waar je het meest van hebt; de knop zegt welke.
+- **Power-ups op de startkaart (V7):** de startkaart laat zien welk gereedschap je hebt; alles wat je hebt mag je in het level gebruiken. Een aparte keuze "meenemen" zou extra tikken kosten zonder veel toe te voegen.
 
 ## Open problemen
 
