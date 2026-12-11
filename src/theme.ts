@@ -134,3 +134,54 @@ export function applyTheme(theme: Theme): void {
   }
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.skyTop);
 }
+
+type Scenery = Pick<Theme, 'skyTop' | 'skyBottom' | 'hillBack' | 'hillFront' | 'petal'>;
+
+/** Each garden of the Garden Journey has its own sky, hills and drifting petals. */
+const GARDEN_SCENERY: Record<'spring' | 'sunflower' | 'moonlit', Record<Theme['id'], Scenery>> = {
+  spring: {
+    light: pickScenery(LIGHT_THEME),
+    dark: pickScenery(DARK_THEME),
+  },
+  sunflower: {
+    light: {
+      skyTop: '#FFE3A1',
+      skyBottom: '#FFF7E3',
+      hillBack: '#DDE7A0',
+      hillFront: '#C5D97E',
+      petal: '#F9C846',
+    },
+    dark: {
+      skyTop: '#2B2142',
+      skyBottom: '#6B4A4F',
+      hillBack: '#4A4A3A',
+      hillFront: '#5A5A3E',
+      petal: '#F5C451',
+    },
+  },
+  moonlit: {
+    light: {
+      skyTop: '#C8C3F2',
+      skyBottom: '#F1EEFF',
+      hillBack: '#AEBCE4',
+      hillFront: '#93A7D9',
+      petal: '#FFFFFF',
+    },
+    dark: {
+      skyTop: '#0D1830',
+      skyBottom: '#2A2552',
+      hillBack: '#1E2E4E',
+      hillFront: '#24395C',
+      petal: '#CFC8F5',
+    },
+  },
+};
+
+function pickScenery(theme: Theme): Scenery {
+  const { skyTop, skyBottom, hillBack, hillFront, petal } = theme;
+  return { skyTop, skyBottom, hillBack, hillFront, petal };
+}
+
+export function themeForGarden(theme: Theme, garden: keyof typeof GARDEN_SCENERY): Theme {
+  return { ...theme, ...GARDEN_SCENERY[garden][theme.id] };
+}

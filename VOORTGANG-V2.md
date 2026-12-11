@@ -7,7 +7,7 @@
 - [x] V2 – Voelt fijn bij elke zet
 - [x] V3 – Speciale tegels (logica)
 - [x] V4 – Levels: de motor
-- [ ] V5 – Levels: 60 levels in 3 tuinen
+- [x] V5 – Levels: 60 levels in 3 tuinen
 - [ ] V6 – Tuinreis-kaart
 - [ ] V7 – Power-ups (tuingereedschap)
 - [ ] V8 – Beloningen: kisten, XP en spelerslevel
@@ -40,6 +40,10 @@ Het raster heeft nu naast kleuren ook tegels (`core/tiles.ts`): bloemen (verzame
 
 `core/level.ts` is de level-motor: een `LevelDefinition` met zetten, doelen en een startbord dat als 8 regels tekst wordt beschreven (`.` leeg, `S` steen, `I` ijs, `W` onkruid, `F` bloem, enzovoort). Doeltypes: verzamel N bloemen, wis N lijnen, haal X punten, breek alle stenen, smelt al het ijs, haal al het onkruid weg. Een level is gewonnen als alle doelen gehaald zijn en verloren als de zetten op zijn of er niets meer past; sterren gaan op 25% en 50% van de zetten over, en na verliezen kan één keer +5 zetten. Alles staat in tests. Volgende stap: V5, de 60 levels in 3 tuinen.
 
+### V5 – Levels: 60 levels in 3 tuinen
+
+Er zijn 60 zelf ontworpen levels in `src/levels/`: Spring Meadow (1–20), Sunflower Field (21–40) en Moonlit Pond (41–60), elk met eigen lucht- en heuvelkleuren (`themeForGarden`). Nieuwe tegels komen rustig binnen (bloemen 2, stenen 6, ijs 12, onkruid 22, bijen 30, gouden zaadjes 36; het veld `introduces` zegt waar de uitlegkaart moet komen) en elke 10e level is een Big Bloom-level. Een greedy bot (`core/bot.ts`) speelt de levels; daarmee zijn de zetten per level afgesteld, en een test eist dat de bot level 1–10 in minstens 80% van 20 seeds wint. Een tweede test laadt elk level en controleert dat de doelen haalbaar zijn. Volgende stap: V6, de Tuinreis-kaart met start-, win- en verliesschermen.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -65,6 +69,10 @@ Het raster heeft nu naast kleuren ook tegels (`core/tiles.ts`): bloemen (verzame
 - **Doelvoortgang als "nog te gaan" (V4):** elk doel geeft terug hoeveel er nog nodig is (bloemen, lijnen, punten, of tegels die nog op het bord liggen). Zo werkt "al het onkruid weg" ook als er onkruid bijgroeit.
 - **Nieuwe seed per poging (V4):** een level heeft een vast startbord, maar elke poging krijgt een andere seed, zodat "Try again" andere blokjes geeft.
 - **Power-ups kosten geen zet (V4):** alleen een neergezet blokje telt als zet; power-ups (V7) gebruiken `updateLevelGame`.
+
+- **Zetten afgesteld met de bot (V5):** de bot speelde elk level 20 keer met 99 zetten. Het aantal zetten is daarna gezet op een ruime marge boven wat de bot nodig had: bij level 1–10 het meest, bij latere levels minder. Het maximum is 40 zetten (level 1–9), 45 (level 10) en daarna 50 (60 voor Big Bloom-levels). Een mens met power-ups speelt beter dan deze bot.
+- **Moeilijkheid gemeten (V5):** met de echte zetten wint de bot level 1–10 in 85–100% van de pogingen, en levels 11–60 meestal in 40–90%. De laatste Big Bloom-levels zijn bewust het moeilijkst.
+- **Uitlegkaart in V6 (V5):** welke tegel een level introduceert staat in de leveldata; de kaart zelf hoort bij het startscherm van een level en komt in V6.
 
 ## Open problemen
 

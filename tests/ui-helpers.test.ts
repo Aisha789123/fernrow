@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LANGUAGE, formatNumber, LANGUAGES, translate } from '../src/i18n';
-import { DARK_THEME, LIGHT_THEME, resolveTheme, shade } from '../src/theme';
+import { DARK_THEME, LIGHT_THEME, resolveTheme, shade, themeForGarden } from '../src/theme';
 import { computeLayout } from '../src/ui/render';
 
 describe('shade', () => {
@@ -73,5 +73,20 @@ describe('computeLayout', () => {
   it('fits the longest piece inside a tray slot', () => {
     const layout = computeLayout(390);
     expect(layout.trayCell * 5).toBeLessThanOrEqual(layout.slotWidth);
+  });
+});
+
+describe('themeForGarden', () => {
+  it('keeps the spring garden as the plain theme', () => {
+    expect(themeForGarden(LIGHT_THEME, 'spring')).toEqual(LIGHT_THEME);
+  });
+
+  it('gives the other gardens their own sky but keeps the blocks', () => {
+    const sunflower = themeForGarden(LIGHT_THEME, 'sunflower');
+    const moonlit = themeForGarden(DARK_THEME, 'moonlit');
+    expect(sunflower.skyTop).not.toBe(LIGHT_THEME.skyTop);
+    expect(moonlit.skyTop).not.toBe(DARK_THEME.skyTop);
+    expect(sunflower.blocks).toBe(LIGHT_THEME.blocks);
+    expect(moonlit.id).toBe('dark');
   });
 });

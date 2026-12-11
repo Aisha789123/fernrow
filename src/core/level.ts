@@ -9,7 +9,7 @@ import {
   withStatus,
 } from './game';
 import { COLOR_COUNT } from './pieces';
-import { countTiles, createTiles, setTile, type Tile, type TileGrid } from './tiles';
+import { countTiles, createTiles, setTile, type Tile, type TileGrid, type TileKind } from './tiles';
 
 export type GardenId = 'spring' | 'sunflower' | 'moonlit';
 
@@ -36,6 +36,8 @@ export interface LevelDefinition {
   readonly tileChances?: TileChances;
   /** Every tenth level: harder, with a bigger reward. */
   readonly bigBloom?: boolean;
+  /** A tile this level shows for the first time, with a short explanation card. */
+  readonly introduces?: TileKind;
 }
 
 export type LevelResult = 'playing' | 'won' | 'lost';
