@@ -246,6 +246,11 @@ export interface LevelWonInfo {
   readonly level: LevelDefinition;
   readonly stars: number;
   readonly seeds: number;
+  readonly xp: number;
+  /** Buttons for extra celebrations, such as a level up or a chest to open. */
+  readonly extraButtons: readonly PanelButton[];
+  /** False when the screen comes back after a celebration, so the stars do not replay. */
+  readonly animate: boolean;
   readonly reducedMotion: boolean;
   readonly playStar: (index: number) => void;
 }
@@ -256,27 +261,28 @@ export function showLevelWon(
   next: (() => void) | null,
   map: () => void,
 ): void {
-  const stars = starRow(info.stars, 'win-stars');
-  const reward = el('p', { class: 'reward' }, [iconElement('seed'), el('span')]);
-  const rewardValue = reward.lastElementChild as HTMLElement;
-  countUp(
-    rewardValue,
-    info.seeds,
-    (value) => t('rewardSeeds', { seeds: value }),
-    info.reducedMotion,
-  );
-  for (let i = 0; i < info.stars; i++) {
-    window.setTimeout(() => info.playStar(i), 350 + i * 350);
+  const stars = starRow(info.stars, info.animate ? 'win-stars' : 'win-stars no-animation');
+  const rewardValue = el('span');
+  const reward = el('p', { class: 'reward' }, [iconElement('seed'), rewardValue]);
+  const seedsText = (value: number) => t('rewardSeeds', { seeds: value });
+  countUp(rewardValue, info.seeds, seedsText, info.reducedMotion || !info.animate);
+  if (info.animate) {
+    for (let i = 0; i < info.stars; i++) {
+      window.setTimeout(() => info.playStar(i), 350 + i * 350);
+    }
   }
-  const buttons: PanelButton[] = [
-    ...(next ? [{ label: t('nextLevel'), primary: true, big: true, onClick: next }] : []),
-    { label: t('toMap'), primary: !next, onClick: map },
-  ];
+  const nextButton: PanelButton[] = next
+    ? [{ label: t('nextLevel'), primary: info.extraButtons.length === 0, big: true, onClick: next }]
+    : [];
   showOverlay(overlay, {
     title: t('levelComplete'),
     lines: [t('levelNumber', { level: info.level.id })],
-    extra: el('div', { class: 'win-body' }, [stars, reward]),
-    buttons,
+    extra: el('div', { class: 'win-body' }, [
+      stars,
+      reward,
+      el('p', { class: 'xp-line' }, [t('xpGained', { xp: info.xp })]),
+    ]),
+    buttons: [...info.extraButtons, ...nextButton, { label: t('toMap'), onClick: map }],
   });
 }
 

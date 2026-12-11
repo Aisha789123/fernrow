@@ -11,6 +11,13 @@ import {
 } from './core/garden';
 import { createJourney, type JourneyProgress } from './core/journey';
 import { createInventory, type Inventory, POWER_UPS } from './core/powerups';
+import {
+  type ChestsOpened,
+  createDecorationStock,
+  DECORATIONS,
+  type DecorationStock,
+  NO_CHESTS_OPENED,
+} from './core/rewards';
 import { createStreak, type StreakState } from './core/streak';
 import { TILE_KINDS, type TileKind } from './core/tiles';
 import { DEFAULT_LANGUAGE, type Language, LANGUAGES } from './i18n';
@@ -39,6 +46,10 @@ export interface SaveData {
   readonly garden: GardenState;
   readonly journey: JourneyProgress;
   readonly inventory: Inventory;
+  readonly xp: number;
+  readonly chestsOpened: ChestsOpened;
+  /** Garden decorations won from chests and not yet placed. */
+  readonly decorations: DecorationStock;
 }
 
 export function defaultSave(): SaveData {
@@ -52,6 +63,9 @@ export function defaultSave(): SaveData {
     garden: createGarden(),
     journey: createJourney(),
     inventory: createInventory(),
+    xp: 0,
+    chestsOpened: NO_CHESTS_OPENED,
+    decorations: createDecorationStock(),
   };
 }
 
@@ -150,6 +164,11 @@ function parseInventory(value: unknown, defaults: Inventory): Inventory {
   return inventory;
 }
 
+function parseCounts<K extends string>(value: unknown, keys: readonly K[]): Record<K, number> {
+  const raw = asObject(value);
+  return Object.fromEntries(keys.map((key) => [key, count(raw[key], 0)])) as Record<K, number>;
+}
+
 function parseSettings(value: unknown, defaults: Settings): Settings {
   const raw = asObject(value);
   return {
@@ -183,6 +202,9 @@ function fromRaw(raw: Unknown): SaveData {
     garden: parseGarden(raw.garden),
     journey: parseJourney(raw.journey),
     inventory: parseInventory(raw.inventory, defaults.inventory),
+    xp: count(raw.xp, 0),
+    chestsOpened: parseCounts(raw.chestsOpened, ['wooden', 'silver', 'golden'] as const),
+    decorations: parseCounts(raw.decorations, DECORATIONS),
   };
 }
 

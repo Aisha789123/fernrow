@@ -1140,3 +1140,158 @@ button {
     transition: none;
   }
 }
+
+/* Chests and level ups */
+.chest-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.chest-art {
+  width: 150px;
+  height: 125px;
+  overflow: visible;
+}
+
+.chest {
+  margin-top: 30px;
+  animation: chest-shake 600ms ease-in-out;
+}
+
+.chest-lid {
+  transform-origin: 18px 46px;
+  animation: chest-open 450ms cubic-bezier(0.3, 1.4, 0.5, 1) 650ms both;
+}
+
+@keyframes chest-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  20% {
+    transform: rotate(-6deg);
+  }
+
+  40% {
+    transform: rotate(6deg);
+  }
+
+  60% {
+    transform: rotate(-4deg);
+  }
+
+  80% {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes chest-open {
+  to {
+    transform: rotate(-28deg) translate(-4px, -4px);
+  }
+}
+
+.reward-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reward-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--empty-cell);
+  font-weight: 800;
+  text-align: left;
+  animation: reward-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.reward-list li:nth-child(1) {
+  animation-delay: 1000ms;
+}
+
+.reward-list li:nth-child(2) {
+  animation-delay: 1200ms;
+}
+
+.reward-list li:nth-child(3) {
+  animation-delay: 1400ms;
+}
+
+.reward-list li:nth-child(n + 4) {
+  animation-delay: 1600ms;
+}
+
+@keyframes reward-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.6);
+  }
+}
+
+.level-badge {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe58a, #f5c033 60%, #c98a12);
+  color: #5a3d00;
+  font-size: 2.6rem;
+  font-weight: 900;
+  box-shadow: 0 6px 0 #a9720c;
+  animation: badge-pop 600ms cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+@keyframes badge-pop {
+  from {
+    transform: scale(0.2) rotate(-40deg);
+  }
+}
+
+.golden-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(320px, var(--content-width));
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chest,
+  .chest-lid,
+  .reward-list li,
+  .level-badge {
+    animation: none;
+  }
+
+  .chest-lid {
+    transform: rotate(-28deg) translate(-4px, -4px);
+  }
+}
+
+.no-animation .star {
+  animation: none;
+}
+
+.xp-line {
+  margin: 0;
+  font-weight: 900;
+  color: var(--accent-dark);
+}
+
+.chest-button {
+  min-height: 52px;
+}

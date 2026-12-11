@@ -10,7 +10,7 @@
 - [x] V5 – Levels: 60 levels in 3 tuinen
 - [x] V6 – Tuinreis-kaart
 - [x] V7 – Power-ups (tuingereedschap)
-- [ ] V8 – Beloningen: kisten, XP en spelerslevel
+- [x] V8 – Beloningen: kisten, XP en spelerslevel
 - [ ] V9 – Elke dag een reden om te spelen
 - [ ] V10 – Tuin 2.0: een echte tuin
 - [ ] V11 – Classic en Zen
@@ -52,6 +52,10 @@ Er is een Tuinreis-kaart: een kronkelend pad omhoog door de drie tuinen, met ron
 
 Er is tuingereedschap (`core/powerups.ts`, met tests): de schep haalt één vakje of tegel helemaal weg, de hark wist een gekozen rij of kolom, de zonnestraal maakt van een blokje in de bak één vakje, en verplanten vervangt alle drie blokjes. Onder de bak staat een balk met de vier power-ups en hun aantal; aantikken zet de richt-stand aan (met gestippelde markering en een hint, en bij de hark een knop om tussen rij en kolom te wisselen), nog een keer tikken annuleert. Nieuwe spelers (ook uit versie 1) beginnen met 2 van elk; ze werken in alle modi behalve de dagpuzzel. Past er niets meer, dan kun je een power-up gebruiken, en na een verloren level kun je één keer +5 zetten krijgen in ruil voor een power-up. Volgende stap: V8, kisten, XP en spelerslevels.
 
+### V8 – Beloningen: kisten, XP en spelerslevel
+
+Er zijn kisten (`core/rewards.ts`, met tests): een houten kist na elke 3 gewonnen levels, een zilveren kist per Big Bloom-level en een gouden kist per 30 sterren, met een voortgangsbalk voor de gouden kist op het startscherm. Een kist openen schudt, klapt de deksel open en laat de beloningen eruit springen: zaadjes, power-ups en soms een tuindecoratie (bankje, lantaarn, vogelhuisje, fontein, stapstenen, stenen egeltje), volgens vaste tabellen. Spelers krijgen XP voor gewonnen levels en Classic-potjes en stijgen in spelerslevel met titels van Seedling tot Master Gardener; elk niveau omhoog geeft zaadjes en een power-up met een feestelijke melding. Daarnaast is `main.ts` opgesplitst in `src/app/` (context, spel, levels, beloningen), zodat de rest overzichtelijk blijft. Volgende stap: V9, dagelijkse missies en de 7-dagen kalender.
+
 ## Keuzes
 
 - **Oude save blijft staan (V0):** `fernrow:v1` wordt alleen gelezen, nooit gewist of overschreven. Bestaat `fernrow:v2` al, dan wordt v1 genegeerd.
@@ -91,6 +95,11 @@ Er is tuingereedschap (`core/powerups.ts`, met tests): de schep haalt één vakj
 - **Gereedschap graaft alles weg (V7):** schep en hark halen een steen in één keer weg en tellen hem mee voor het doel; een bij gaat bij gereedschap niet af. Een hark op een lege lijn kost niets.
 - **+5 zetten (V7):** het spel ruilt automatisch de power-up waar je het meest van hebt; de knop zegt welke.
 - **Power-ups op de startkaart (V7):** de startkaart laat zien welk gereedschap je hebt; alles wat je hebt mag je in het level gebruiken. Een aparte keuze "meenemen" zou extra tikken kosten zonder veel toe te voegen.
+
+- **Kisten uit de voortgang afgeleid (V8):** hoeveel kisten je verdiend hebt wordt telkens uit de Tuinreis berekend (gewonnen levels, Big Bloom-levels, sterren) min het aantal al geopende kisten. Zo kan een kist nooit dubbel of kwijt raken.
+- **XP-curve (V8):** niveau 2 kost 100 XP en elk volgend niveau 50 XP meer. Een gewonnen level geeft 40 + 10 per ster (dubbel bij Big Bloom), een Classic-potje 10 + 1 per 100 punten (max 80), een missie 30 (V9).
+- **Feest op het uitslagscherm (V8):** een niveau omhoog en verdiende kisten verschijnen als extra knoppen op het win- of eindscherm ("Level up!", "Open chest"). Na de melding kom je terug op hetzelfde scherm.
+- **Decoraties bewaard voor V10 (V8):** decoraties uit kisten worden opgeslagen en krijgen in V10 een plek in de nieuwe tuin.
 
 ## Open problemen
 

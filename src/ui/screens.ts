@@ -260,6 +260,8 @@ const LEAF_LOGO =
 
 export interface StartScreenData {
   readonly journeyLevel: number;
+  readonly goldenStars: number;
+  readonly chestsWaiting: number;
   readonly streak: number;
   readonly cans: number;
   readonly dailyDone: boolean;
@@ -267,6 +269,7 @@ export interface StartScreenData {
 
 export interface StartScreenActions {
   readonly journey: () => void;
+  readonly openChest: () => void;
   readonly freePlay: () => void;
   readonly daily: () => void;
   readonly garden: () => void;
@@ -305,6 +308,19 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
       menuButton(t('playFree'), actions.freePlay),
       menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
       menuButton(t('garden'), actions.garden),
+      ...(data.chestsWaiting > 0
+        ? [
+            button(
+              t('openChestCount', { count: data.chestsWaiting }),
+              actions.openChest,
+              'button button-primary chest-button',
+            ),
+          ]
+        : []),
+    ]),
+    el('div', { class: 'golden-bar' }, [
+      el('span', {}, [t('goldenChestBar', { stars: data.goldenStars })]),
+      progressBar(data.goldenStars, 30, t('chestGolden')),
     ]),
   ]);
 }

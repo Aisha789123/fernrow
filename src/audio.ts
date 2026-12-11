@@ -109,3 +109,12 @@ export function playStar(index: number): void {
     bell(ctx, 880 * 2 ** ((index * 4) / 12), 0, 0.12);
   }
 }
+
+/** A sparkling run of bells as a chest flips open. */
+export function playChest(): void {
+  const ctx = audio();
+  if (!ctx) {
+    return;
+  }
+  [783.99, 987.77, 1174.66, 1567.98].forEach((note, i) => bell(ctx, note, i * 0.06, 0.09));
+}

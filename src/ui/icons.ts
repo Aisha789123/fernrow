@@ -50,6 +50,24 @@ export const ICONS = {
   replant: svg(
     '<path d="M12 21v-7" stroke="#5DAE5B" stroke-width="2" stroke-linecap="round"/><path d="M12 15c-3.6 0-5.6-2.4-5.4-5.6 3.4 0 5.4 2 5.4 5.6zM12 13c0-3.6 2-6 5.6-6 .2 3.4-2 6-5.6 6z" fill="#6CC86A" stroke="#479C47" stroke-width="1.1"/><path d="M4 21h16" stroke="#8C5A32" stroke-width="2" stroke-linecap="round"/><path d="M19 3.5a4 4 0 0 1 1.2 4.6M20.6 4.6l-.4 3.5-3.3-.9" fill="none" stroke="#5AB0F0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   ),
+  bench: svg(
+    '<rect x="3" y="9" width="18" height="3" rx="1" fill="#BC8552" stroke="#8C5A32" stroke-width="1"/><rect x="3" y="13.5" width="18" height="3" rx="1" fill="#D6A26C" stroke="#8C5A32" stroke-width="1"/><path d="M5 16.5v4M19 16.5v4" stroke="#55361F" stroke-width="2" stroke-linecap="round"/>',
+  ),
+  lantern: svg(
+    '<path d="M12 2.5v2.5" stroke="#55361F" stroke-width="1.6" stroke-linecap="round"/><path d="M8 7h8l-1 9H9z" fill="#F9C846" stroke="#55361F" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 5h10v2H7zM8.5 16h7v3h-7z" fill="#3A4A44"/><circle cx="12" cy="11.5" r="1.8" fill="#FFF4CF"/>',
+  ),
+  birdhouse: svg(
+    '<path d="M12 3l8 6H4z" fill="#F27BA5" stroke="#C24F78" stroke-width="1.2" stroke-linejoin="round"/><rect x="6" y="9" width="12" height="9" fill="#D6A26C" stroke="#8C5A32" stroke-width="1.2"/><circle cx="12" cy="13" r="2" fill="#55361F"/><path d="M12 18v4" stroke="#8C5A32" stroke-width="2"/>',
+  ),
+  fountain: svg(
+    '<path d="M4 15h16l-2 5H6z" fill="#B5C2CC" stroke="#6F7E8A" stroke-width="1.2" stroke-linejoin="round"/><path d="M9 15V11h6v4" fill="#C9D3DA" stroke="#6F7E8A" stroke-width="1.2"/><path d="M12 11c0-3 0-5 0-7M12 6c-2 0-4 2-4 4M12 6c2 0 4 2 4 4" fill="none" stroke="#5AB0F0" stroke-width="1.6" stroke-linecap="round"/>',
+  ),
+  steppingStones: svg(
+    '<ellipse cx="7" cy="18" rx="4" ry="2.4" fill="#B5AFA6" stroke="#8D877E" stroke-width="1.1"/><ellipse cx="14" cy="12.5" rx="3.6" ry="2.2" fill="#C9C4BC" stroke="#8D877E" stroke-width="1.1"/><ellipse cx="18.5" cy="6.5" rx="3" ry="1.9" fill="#B5AFA6" stroke="#8D877E" stroke-width="1.1"/>',
+  ),
+  stoneHedgehog: svg(
+    '<path d="M4 17c0-5 4-9 9-9 4 0 7 3 7 7v2z" fill="#A49E94" stroke="#6E6860" stroke-width="1.2"/><path d="M6 12l-1-2M9 9.5l-.5-2.5M12.5 8.5V6M16 9l1-2" stroke="#6E6860" stroke-width="1.3" stroke-linecap="round"/><circle cx="18" cy="14" r="1" fill="#3A3530"/><circle cx="20.6" cy="16" r="1" fill="#3A3530"/>',
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

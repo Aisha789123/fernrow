@@ -45,6 +45,16 @@ describe('parseSave', () => {
       settings: { ...v1Save.settings, language: 'nl' },
       journey: { stars: { 1: 3, 2: 2 }, introsSeen: ['flower'] },
       inventory: { shovel: 0, rake: 5, sunbeam: 1, replant: 2 },
+      xp: 340,
+      chestsOpened: { wooden: 2, silver: 1, golden: 0 },
+      decorations: {
+        bench: 1,
+        lantern: 0,
+        birdhouse: 0,
+        fountain: 2,
+        steppingStones: 0,
+        stoneHedgehog: 0,
+      },
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });
