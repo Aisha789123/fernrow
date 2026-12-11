@@ -1,6 +1,7 @@
 import { createDailyGame, dailyResultFrom, isFirstResultOfDay } from '../core/daily';
 import { createGame, type GameState, seedsEarned } from '../core/game';
-import { addSpecialPlant, SPECIAL_FOR_MILESTONE } from '../core/garden';
+import { SPECIAL_FOR_MILESTONE } from '../core/garden';
+import { addSpecial } from '../core/garden2';
 import { type XpGain, xpForClassic } from '../core/rewards';
 import { completeDaily } from '../core/streak';
 import { formatNumber, getLanguage, streakText, t } from '../i18n';
@@ -16,6 +17,7 @@ import {
 } from '../ui/screens';
 import { formatShareText, shareText } from '../ui/share';
 import { celebrationButtons, grantXp, handleMove } from './celebrations';
+import { withGardenBonus } from './gardenFlow';
 import {
   currentTheme,
   type GameMode,
@@ -84,7 +86,7 @@ function finishGame(screen: GameScreen, mode: GameMode, state: GameState): void 
   const save = getSave();
   const previousBest = save.bestScore;
   const isNewBest = state.score > previousBest && state.score > 0;
-  const earned = seedsEarned(state);
+  const earned = withGardenBonus(seedsEarned(state));
   updateSave({ bestScore: Math.max(previousBest, state.score), seeds: save.seeds + earned });
   const seedsLine = t('seedsGained', { seeds: earned });
   trackMission(
@@ -151,7 +153,7 @@ function recordDaily(date: string, state: GameState): string[] {
   }
   if (completion.milestone) {
     const special = SPECIAL_FOR_MILESTONE[completion.milestone];
-    updateSave({ garden: addSpecialPlant(getSave().garden, special) });
+    updateSave({ garden: addSpecial(getSave().garden, special) });
     lines.push(t('newSpecialPlant', { plant: plantName(special) }));
   }
   return lines;

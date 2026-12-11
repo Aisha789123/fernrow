@@ -42,6 +42,16 @@ describe('parseSave', () => {
     const save = {
       ...v1Save,
       version: 2,
+      garden: {
+        unlocked: ['frontLawn', 'flowerBeds'],
+        spots: [
+          { kind: 'plant', plant: 'rose', plantedAt: 1_700_000_000_000, lastHarvest: '2026-12-10' },
+          { kind: 'decoration', decoration: 'bench' },
+          ...new Array(18).fill(null),
+        ],
+        specials: ['goldenFern'],
+      },
+      gardenGift: '2026-12-10',
       settings: { ...v1Save.settings, language: 'nl' },
       journey: { stars: { 1: 3, 2: 2 }, introsSeen: ['flower'] },
       inventory: { shovel: 0, rake: 5, sunbeam: 1, replant: 2 },
@@ -101,22 +111,43 @@ describe('parseSave', () => {
     expect(parsed.daily).toBeNull();
   });
 
-  it('repairs a broken garden', () => {
+  it('repairs a broken garden scene', () => {
+    const parsed = parseSave(
+      JSON.stringify({
+        garden: {
+          unlocked: ['pond', 'volcano'],
+          spots: [
+            { kind: 'plant', plant: 'cactus', plantedAt: 5 },
+            { kind: 'decoration', decoration: 'lantern' },
+          ],
+          specials: ['oldOak', 'dragon'],
+        },
+      }),
+    );
+    expect(parsed.garden.unlocked).toEqual(['frontLawn', 'pond']);
+    expect(parsed.garden.spots).toHaveLength(20);
+    expect(parsed.garden.spots.slice(0, 2)).toEqual([
+      null,
+      { kind: 'decoration', decoration: 'lantern' },
+    ]);
+    expect(parsed.garden.specials).toEqual(['oldOak']);
+  });
+
+  it('moves an old garden of twelve plots into the garden scene', () => {
     const parsed = parseSave(
       JSON.stringify({
         garden: {
           plots: [
+            { kind: 'fern', stage: 'bloom' },
             { kind: 'rose', stage: 'bloom' },
-            { kind: 'fern', stage: 'huge' },
-            { kind: 'fern', stage: 'seed' },
           ],
           extraSpecials: ['oldOak', 'dragon'],
         },
       }),
     );
-    expect(parsed.garden.plots).toHaveLength(12);
-    expect(parsed.garden.plots.slice(0, 3)).toEqual([null, null, { kind: 'fern', stage: 'seed' }]);
-    expect(parsed.garden.extraSpecials).toEqual(['oldOak']);
+    expect(parsed.garden.spots[0]).toMatchObject({ kind: 'plant', plant: 'fern' });
+    expect(parsed.garden.spots.filter(Boolean)).toHaveLength(1);
+    expect(parsed.garden.specials).toEqual(['oldOak']);
   });
 });
 
@@ -129,7 +160,8 @@ describe('migrateFromV1', () => {
     expect(migrated.streak).toEqual(v1Save.streak);
     expect(migrated.streak.cans).toBe(1);
     expect(migrated.daily).toEqual(v1Save.daily);
-    expect(migrated.garden).toEqual(v1Save.garden);
+    expect(migrated.garden.spots[0]).toMatchObject({ kind: 'plant', plant: 'tulip' });
+    expect(migrated.garden.specials).toEqual(['goldenFern', 'oldOak']);
   });
 
   it('keeps the settings the player chose', () => {

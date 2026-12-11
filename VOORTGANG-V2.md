@@ -12,7 +12,7 @@
 - [x] V7 – Power-ups (tuingereedschap)
 - [x] V8 – Beloningen: kisten, XP en spelerslevel
 - [x] V9 – Elke dag een reden om te spelen
-- [ ] V10 – Tuin 2.0: een echte tuin
+- [x] V10 – Tuin 2.0: een echte tuin
 - [ ] V11 – Classic en Zen
 - [ ] V12 – Startscherm en eerste keer spelen
 - [ ] V13 – Prestaties en statistieken
@@ -59,6 +59,10 @@ Er zijn kisten (`core/rewards.ts`, met tests): een houten kist na elke 3 gewonne
 ### V9 – Elke dag een reden om te spelen
 
 Er zijn elke dag 3 dagmissies (`core/missions.ts`), gekozen met de datum als seed uit acht soorten (lijnen wissen, combo, bloemen, levels winnen, power-up gebruiken, Classic-score, blokjes neerzetten, dagpuzzel spelen); spelen telt automatisch mee, elke missie geeft zaadjes en XP, en alle drie klaar geeft een dagkist. De 7-dagen kalender (`core/calendar.ts`) verschijnt één keer per dag bij het openen, met oplopende beloningen en een gouden kist op dag 7; een gemiste dag zet hem terug, tenzij een gieter hem redt. De streak heeft nu een plantje dat meegroeit, en het startscherm toont de missie-voortgang met een badge als er iets op te halen is. Alles werkt met lokale datums en is getest rond middernacht, zomer- en wintertijd en maand- en jaargrenzen. Volgende stap: V10, de tuin 2.0.
+
+### V10 – Tuin 2.0: een echte tuin
+
+De tuin is nu een getekende scène (`core/garden2.ts`, `ui/gardenArt.ts`, `ui/gardenView.ts`) met lucht, hek, gras, een pad en vier zones (Front Lawn, Flower Beds, Pond, Greenhouse) die één voor één opengaan met zaadjes of gratis bij genoeg sterren. Op 20 plekjes zet je planten (varen, tulp, zonnebloem, lavendel, roos, klein boompje) of decoraties (uit kisten of gekocht); planten groeien in echte tijd na 1, 8 en 24 uur en zijn volgroeid één keer per dag te oogsten. Planten, decoraties en streak-planten (op een ereplek) geven schoonheid; die lokt vlinders, vogeltjes, een egel en een kikker bij de vijver, en geeft +10% zaadjes uit elk spel (vanaf 30) en elke dag een gratis power-up bij het oogsten (vanaf 60). Planten wiegen, water glinstert en bezoekers bewegen (niet bij reduced motion); een tuin uit versie 1 wordt met al zijn planten overgezet. Volgende stap: V11, Classic en Zen.
 
 ## Keuzes
 
@@ -109,6 +113,11 @@ Er zijn elke dag 3 dagmissies (`core/missions.ts`), gekozen met de datum als see
 - **Gieter gedeeld (V9):** kalender en streak gebruiken dezelfde gieters. Een gieter redt één gemiste dag; twee gemiste dagen zetten de kalender terug naar dag 1.
 - **Kisten uit kalender en missies tellen niet mee (V9):** de gouden kist van dag 7 en de dagkist zijn cadeaus; ze verlagen het aantal verdiende Tuinreis-kisten niet.
 - **Kalender bij het openen (V9):** de kalender verschijnt automatisch bij de eerste start van de dag, boven het startscherm.
+
+- **Oude tuin overgezet (V10):** elke plant uit de v1-tuin krijgt een plekje met dezelfde groei (in bloei = volgroeid); als de voortuin vol is, gaan er gratis extra zones open zodat er niets verloren gaat. Bijzondere planten gaan naar de ereplek. `core/garden.ts` bevat alleen nog de oude types voor deze migratie en de streak-planten.
+- **Zones (V10):** Flower Beds 120 zaadjes of 15 sterren, Pond 300 of 40, Greenhouse 600 of 85. Ze gaan in vaste volgorde open.
+- **Bonus "power-up bij de start van elk level" anders ingevuld (V10):** dat zou bij elke nieuwe poging een power-up geven en het spel te makkelijk maken. In plaats daarvan geeft een tuin met schoonheid 60+ één keer per dag een gratis power-up bij het oogsten.
+- **Decoraties (V10):** decoraties uit kisten zijn gratis te plaatsen; zonder voorraad kun je ze kopen met zaadjes. Opbergen geeft ze terug aan je voorraad; een uitgegraven plant is weg.
 
 ## Open problemen
 

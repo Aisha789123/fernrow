@@ -1,406 +1,388 @@
+import type { SpecialPlant } from '../core/garden';
 import {
-  GARDEN_COLUMNS,
-  GARDEN_ROWS,
-  type GardenState,
-  nextStepCost,
-  PLANT_KINDS,
-  type PlantKind,
-  type Plot,
-  type SpecialPlant,
-  type Stage,
-} from '../core/garden';
+  beauty,
+  canHarvest,
+  DECORATION_INFO,
+  type Garden,
+  growthStage,
+  harvestable,
+  nextZoneToOpen,
+  PLANT_INFO,
+  type PlacedItem,
+  type PlantId,
+  PLANTS,
+  POWER_UP_BONUS_BEAUTY,
+  SEED_BONUS_BEAUTY,
+  timeToNextStage,
+  type Visitor,
+  visitors,
+  ZONE_INFO,
+  zoneOfSpot,
+  type ZoneId,
+} from '../core/garden2';
+import { DECORATIONS, type DecorationId, type DecorationStock } from '../core/rewards';
 import { formatNumber, t, type TextKey } from '../i18n';
-import { shade, type Theme } from '../theme';
-import { button, el, hideOverlay, type PanelButton, showOverlay } from './screens';
+import type { Theme } from '../theme';
+import { DECORATION_NAME } from './chestView';
+import {
+  drawDecoration,
+  drawPlant,
+  drawScene,
+  drawVisitor,
+  HONOUR_POSITIONS,
+  SCENE_RATIO,
+  SPOT_POSITIONS,
+  ZONE_AREAS,
+} from './gardenArt';
+import { button, el, iconElement, type PanelButton, showOverlay, stat } from './screens';
 
-const PLANT_NAME: Record<PlantKind | SpecialPlant, TextKey> = {
+const PLANT_NAME: Record<PlantId | SpecialPlant, TextKey> = {
   fern: 'plantFern',
   tulip: 'plantTulip',
   sunflower: 'plantSunflower',
   lavender: 'plantLavender',
-  tree: 'plantTree',
+  rose: 'plantRose',
+  smallTree: 'plantTree',
   goldenFern: 'plantGoldenFern',
   cherryTree: 'plantCherryTree',
   moonflower: 'plantMoonflower',
   oldOak: 'plantOldOak',
 };
 
-const STAGE_NAME: Record<Stage, TextKey> = {
-  seed: 'stageSeed',
-  sprout: 'stageSprout',
-  bloom: 'stageBloom',
+export const ZONE_NAME: Record<ZoneId, TextKey> = {
+  frontLawn: 'zoneFrontLawn',
+  flowerBeds: 'zoneFlowerBeds',
+  pond: 'zonePond',
+  greenhouse: 'zoneGreenhouse',
 };
 
-const BARK = '#9C7350';
-const SEED = '#A47B55';
+const VISITOR_NAME: Record<Visitor, TextKey> = {
+  butterflies: 'visitorButterflies',
+  birds: 'visitorBirds',
+  hedgehog: 'visitorHedgehog',
+  frog: 'visitorFrog',
+};
 
-export function plantName(kind: PlantKind | SpecialPlant): string {
+const STAGE_NAME: readonly TextKey[] = ['stageSeed', 'stageSprout', 'stageYoung', 'stageBloom'];
+
+export function plantName(kind: PlantId | SpecialPlant): string {
   return t(PLANT_NAME[kind]);
 }
 
-function describePlot(plot: Plot | null): string {
-  return plot ? `${plantName(plot.kind)}, ${t(STAGE_NAME[plot.stage])}` : t('emptyPlot');
-}
-
-function circle(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function leaf(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  length: number,
-  angle: number,
-): void {
-  ctx.beginPath();
-  ctx.ellipse(x, y, length, length * 0.42, angle, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function stem(ctx: CanvasRenderingContext2D, x: number, base: number, top: number, width: number) {
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x, base);
-  ctx.quadraticCurveTo(x + width, (base + top) / 2, x, top);
-  ctx.stroke();
-}
-
-function drawFern(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  base: number,
-  s: number,
-  color: string,
-) {
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  for (const angle of [-0.85, -0.42, 0, 0.42, 0.85]) {
-    const length = s * (0.42 - Math.abs(angle) * 0.12);
-    ctx.save();
-    ctx.translate(x, base);
-    ctx.rotate(angle);
-    stem(ctx, 0, 0, -length, s * 0.025);
-    for (let step = 1; step <= 5; step++) {
-      const along = (-length * step) / 6;
-      const size = s * 0.05 * (1 - step / 8);
-      leaf(ctx, -size, along, size, 0.5);
-      leaf(ctx, size, along, size, -0.5);
-    }
-    ctx.restore();
+function itemName(item: PlacedItem | null): string {
+  if (!item) {
+    return t('emptyPlot');
   }
+  return item.kind === 'plant' ? plantName(item.plant) : t(DECORATION_NAME[item.decoration]);
 }
 
-function drawTree(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  base: number,
-  s: number,
-  canopy: string,
-  scale: number,
-): void {
-  ctx.fillStyle = BARK;
-  ctx.beginPath();
-  ctx.roundRect(x - s * 0.04 * scale, base - s * 0.3, s * 0.08 * scale, s * 0.3, s * 0.02);
-  ctx.fill();
-  const top = base - s * 0.38 * scale;
-  ctx.fillStyle = canopy;
-  circle(ctx, x, top, s * 0.17 * scale);
-  circle(ctx, x - s * 0.13 * scale, top + s * 0.07, s * 0.12 * scale);
-  circle(ctx, x + s * 0.13 * scale, top + s * 0.07, s * 0.12 * scale);
-  ctx.fillStyle = shade(canopy, 0.25);
-  circle(ctx, x - s * 0.05 * scale, top - s * 0.05 * scale, s * 0.06 * scale);
+function duration(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h > 0 ? t('hoursMinutes', { h, m }) : t('minutesOnly', { m });
 }
 
-function drawBloom(
-  ctx: CanvasRenderingContext2D,
-  kind: PlantKind | SpecialPlant,
-  x: number,
-  base: number,
-  s: number,
-  theme: Theme,
-): void {
-  ctx.strokeStyle = theme.leaf;
-  ctx.fillStyle = theme.leaf;
-  switch (kind) {
-    case 'fern':
-      drawFern(ctx, x, base, s, theme.leaf);
-      return;
-    case 'goldenFern':
-      drawFern(ctx, x, base, s, '#E0B84A');
-      return;
-    case 'tulip': {
-      stem(ctx, x, base, base - s * 0.4, s * 0.03);
-      leaf(ctx, x - s * 0.07, base - s * 0.1, s * 0.11, -1.1);
-      leaf(ctx, x + s * 0.07, base - s * 0.14, s * 0.11, 1.1);
-      const top = base - s * 0.46;
-      ctx.fillStyle = '#E8798F';
-      leaf(ctx, x - s * 0.05, top, s * 0.1, 1.35);
-      leaf(ctx, x + s * 0.05, top, s * 0.1, -1.35);
-      ctx.fillStyle = shade('#E8798F', 0.2);
-      leaf(ctx, x, top - s * 0.01, s * 0.1, Math.PI / 2);
-      return;
-    }
-    case 'sunflower': {
-      stem(ctx, x, base, base - s * 0.45, s * 0.035);
-      leaf(ctx, x - s * 0.08, base - s * 0.18, s * 0.1, -0.5);
-      leaf(ctx, x + s * 0.08, base - s * 0.25, s * 0.1, 0.5);
-      const top = base - s * 0.5;
-      ctx.fillStyle = '#F2C94C';
-      for (let petal = 0; petal < 12; petal++) {
-        const angle = (petal / 12) * Math.PI * 2;
-        leaf(ctx, x + Math.cos(angle) * s * 0.1, top + Math.sin(angle) * s * 0.1, s * 0.07, angle);
-      }
-      ctx.fillStyle = '#8A5A3B';
-      circle(ctx, x, top, s * 0.075);
-      return;
-    }
-    case 'lavender':
-      for (const offset of [-0.09, 0, 0.09]) {
-        const stemX = x + offset * s;
-        const top = base - s * (0.42 - Math.abs(offset));
-        ctx.strokeStyle = theme.leaf;
-        stem(ctx, stemX, base, top, s * 0.018);
-        ctx.fillStyle = '#A78BDB';
-        for (let bud = 0; bud < 6; bud++) {
-          circle(ctx, stemX + (bud % 2 ? 1 : -1) * s * 0.012, top + bud * s * 0.03, s * 0.026);
-        }
-      }
-      return;
-    case 'tree':
-      drawTree(ctx, x, base, s, theme.leaf, 1);
-      return;
-    case 'cherryTree':
-      drawTree(ctx, x, base, s, '#F4B6C8', 1.05);
-      ctx.fillStyle = '#E37C9A';
-      for (const [dx, dy] of [
-        [-0.1, -0.42],
-        [0.06, -0.48],
-        [0.14, -0.36],
-        [-0.02, -0.33],
-      ] as const) {
-        circle(ctx, x + dx * s, base + dy * s, s * 0.018);
-      }
-      return;
-    case 'moonflower': {
-      stem(ctx, x, base, base - s * 0.38, s * 0.03);
-      leaf(ctx, x - s * 0.08, base - s * 0.12, s * 0.1, -0.6);
-      const top = base - s * 0.44;
-      ctx.fillStyle =
-        theme.id === 'light' ? 'rgba(184, 169, 217, 0.5)' : 'rgba(207, 200, 245, 0.35)';
-      circle(ctx, x, top, s * 0.2);
-      ctx.fillStyle = '#F4F1FF';
-      for (let petal = 0; petal < 5; petal++) {
-        const angle = (petal / 5) * Math.PI * 2 - Math.PI / 2;
-        leaf(
-          ctx,
-          x + Math.cos(angle) * s * 0.08,
-          top + Math.sin(angle) * s * 0.08,
-          s * 0.09,
-          angle,
-        );
-      }
-      ctx.fillStyle = '#CFC8F5';
-      circle(ctx, x, top, s * 0.04);
-      return;
-    }
-    case 'oldOak':
-      drawTree(ctx, x, base, s, '#4F8A5B', 1.25);
-      return;
-  }
-}
-
-export function drawPlant(
-  ctx: CanvasRenderingContext2D,
-  plot: Plot | null,
-  x: number,
-  y: number,
-  size: number,
-  theme: Theme,
-): void {
-  const inset = size * 0.05;
-  ctx.fillStyle = theme.soil;
-  ctx.beginPath();
-  ctx.roundRect(x + inset, y + inset, size - inset * 2, size - inset * 2, size * 0.16);
-  ctx.fill();
-
-  const cx = x + size / 2;
-  const base = y + size * 0.8;
-  ctx.fillStyle = shade(theme.soil, theme.id === 'light' ? -0.12 : 0.12);
-  ctx.beginPath();
-  ctx.ellipse(cx, base, size * 0.22, size * 0.06, 0, 0, Math.PI * 2);
-  ctx.fill();
-  if (!plot) {
-    return;
-  }
-
-  ctx.strokeStyle = theme.leaf;
-  ctx.fillStyle = theme.leaf;
-  if (plot.stage === 'seed') {
-    ctx.fillStyle = SEED;
-    leaf(ctx, cx, base - size * 0.03, size * 0.05, 0.3);
-  } else if (plot.stage === 'sprout') {
-    stem(ctx, cx, base, base - size * 0.2, size * 0.025);
-    leaf(ctx, cx - size * 0.06, base - size * 0.2, size * 0.07, -0.4);
-    leaf(ctx, cx + size * 0.06, base - size * 0.22, size * 0.07, 0.4);
-  } else {
-    drawBloom(ctx, plot.kind, cx, base, size, theme);
-  }
-}
-
-export interface GardenScreenOptions {
-  readonly garden: GardenState;
+export interface GardenViewState {
+  readonly garden: Garden;
   readonly seeds: number;
-  readonly theme: () => Theme;
-  readonly plant: (index: number, kind: PlantKind) => void;
-  readonly grow: (index: number) => void;
+  readonly stock: DecorationStock;
+  readonly today: string;
+}
+
+export interface GardenActions {
+  readonly plant: (spot: number, plant: PlantId) => void;
+  readonly place: (spot: number, decoration: DecorationId) => void;
+  readonly clear: (spot: number) => void;
+  readonly openZone: (zone: ZoneId) => void;
+  readonly harvest: () => void;
   readonly back: () => void;
 }
 
 export interface GardenScreen {
   readonly root: HTMLElement;
-  update(garden: GardenState, seeds: number): void;
+  readonly overlay: HTMLElement;
+  update(state: GardenViewState): void;
 }
 
-export function createGardenScreen(options: GardenScreenOptions): GardenScreen {
-  let garden = options.garden;
-  let seeds = options.seeds;
-  let openedIndex = 0;
-
-  const seedsValue = el('span', { class: 'stat-value' });
-  const canvas = el('canvas', { class: 'garden-canvas', 'aria-hidden': 'true' });
-  const plotButtons = garden.plots.map((_, index) =>
-    button('', () => openPlot(index), 'plot-button'),
-  );
-  const grid = el('div', { class: 'garden-grid' }, [canvas, ...plotButtons]);
-  const extraCanvas = el('canvas', { class: 'garden-canvas', 'aria-hidden': 'true' });
-  const extraList = el('p', { class: 'visually-hidden' });
-  const extraSection = el('section', { class: 'garden-extra' }, [
-    el('h2', {}, [t('specialPlants')]),
-    extraCanvas,
-    extraList,
+export function createGardenScreen(
+  initial: GardenViewState,
+  theme: () => Theme,
+  reducedMotion: () => boolean,
+  actions: GardenActions,
+): GardenScreen {
+  let state = initial;
+  const seeds = stat('seed', t('seeds'));
+  seeds.element.classList.add('stat-right');
+  const canvas = el('canvas', { class: 'garden-scene', 'aria-hidden': 'true' });
+  const spotButtons = SPOT_POSITIONS.map((position, spot) => {
+    const spotButton = button('', () => openSpot(spot), 'spot-button');
+    spotButton.style.left = `${position.x * 100}%`;
+    spotButton.style.top = `${position.y * 100}%`;
+    return spotButton;
+  });
+  const zoneButtons = ZONE_INFO.filter((zone) => zone.seeds > 0).map((zone) => {
+    const area = ZONE_AREAS[zone.id];
+    const zoneButton = button('', () => actions.openZone(zone.id), 'button zone-button');
+    zoneButton.style.left = `${(area.x + area.w / 2) * 100}%`;
+    zoneButton.style.top = `${(area.y + area.h / 2) * 100}%`;
+    return { zone: zone.id, element: zoneButton };
+  });
+  const scene = el('div', { class: 'garden-stage' }, [
+    canvas,
+    ...spotButtons,
+    ...zoneButtons.map((item) => item.element),
   ]);
+  const beautyLine = el('p', { class: 'garden-beauty' });
+  const visitorLine = el('p', { class: 'garden-note' });
+  const bonusLine = el('p', { class: 'garden-note' });
+  const harvestButton = button('', () => actions.harvest(), 'button button-primary');
   const overlay = el('div', { class: 'overlay', hidden: '' });
   const root = el('main', { class: 'screen garden-screen' }, [
     el('header', { class: 'hud' }, [
-      button(t('back'), options.back, 'button button-small'),
-      el('h1', { class: 'garden-title' }, [t('gardenTitle')]),
-      el('div', { class: 'stat stat-right' }, [
-        el('span', { class: 'stat-label' }, [t('seeds')]),
-        seedsValue,
-      ]),
+      button(t('back'), actions.back, 'button button-small'),
+      el('h1', { class: 'garden-title' }, [t('garden')]),
+      seeds.element,
     ]),
-    grid,
-    extraSection,
+    scene,
+    el('section', { class: 'garden-panel' }, [beautyLine, visitorLine, bonusLine, harvestButton]),
     overlay,
   ]);
 
-  function sizeCanvas(target: HTMLCanvasElement, width: number, height: number) {
-    const ratio = window.devicePixelRatio || 1;
-    target.style.width = `${width}px`;
-    target.style.height = `${height}px`;
-    target.width = Math.round(width * ratio);
-    target.height = Math.round(height * ratio);
-    const ctx = target.getContext('2d');
-    ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
-    return ctx;
+  function closePanel(): void {
+    overlay.hidden = true;
   }
 
-  function draw(): void {
-    const theme = options.theme();
-    const width = grid.clientWidth || 320;
-    const size = width / GARDEN_COLUMNS;
-    const ctx = sizeCanvas(canvas, width, size * GARDEN_ROWS);
-    garden.plots.forEach((plot, index) => {
-      if (ctx) {
-        const x = (index % GARDEN_COLUMNS) * size;
-        const y = Math.floor(index / GARDEN_COLUMNS) * size;
-        drawPlant(ctx, plot, x, y, size, theme);
-      }
-      plotButtons[index]?.setAttribute('aria-label', describePlot(plot));
-    });
-
-    extraSection.hidden = garden.extraSpecials.length === 0;
-    const extraSize = Math.min(size * 0.8, width / Math.max(1, garden.extraSpecials.length));
-    const extraCtx = sizeCanvas(extraCanvas, width, extraSize);
-    garden.extraSpecials.forEach((kind, i) => {
-      if (extraCtx) {
-        drawPlant(extraCtx, { kind, stage: 'bloom' }, i * extraSize, 0, extraSize, theme);
-      }
-    });
-    extraList.textContent = garden.extraSpecials.map(plantName).join(', ');
-    seedsValue.textContent = formatNumber(seeds);
-  }
-
-  function close(): void {
-    hideOverlay(overlay);
-    plotButtons[openedIndex]?.focus({ preventScroll: true });
-  }
-
-  function openPlot(index: number): void {
-    openedIndex = index;
-    const plot = garden.plots[index] ?? null;
-    const cost = nextStepCost(plot);
-    const closeButton: PanelButton = { label: t('close'), onClick: close };
-    if (!plot) {
-      const affordable = cost !== null && seeds >= cost;
+  function openSpot(spot: number): void {
+    const item = state.garden.spots[spot] ?? null;
+    const close: PanelButton = { label: t('close'), onClick: closePanel };
+    const title = t('spotLabel', { zone: t(ZONE_NAME[zoneOfSpot(spot)]), item: itemName(item) });
+    if (!item) {
       showOverlay(overlay, {
-        title: t('choosePlant'),
-        lines: [affordable ? t('plantFor', { cost: cost ?? 0 }) : t('notEnoughSeeds')],
+        title,
         buttons: [
-          ...(affordable
-            ? PLANT_KINDS.map((kind) => ({
-                label: plantName(kind),
-                onClick: () => {
-                  hideOverlay(overlay);
-                  options.plant(index, kind);
-                },
-              }))
-            : []),
-          closeButton,
+          { label: t('plantSomething'), primary: true, onClick: () => choosePlant(spot) },
+          { label: t('placeDecoration'), onClick: () => chooseDecoration(spot) },
+          close,
         ],
       });
       return;
     }
-    const title = describePlot(plot);
-    if (cost === null) {
-      showOverlay(overlay, { title, lines: [t('inBloom')], buttons: [closeButton] });
+    if (item.kind === 'decoration') {
+      showOverlay(overlay, {
+        title,
+        buttons: [{ label: t('putAway'), onClick: () => actions.clear(spot) }, close],
+      });
       return;
     }
-    const affordable = seeds >= cost;
+    const now = Date.now();
+    const stage = growthStage(item.plantedAt, now);
+    const ready = canHarvest(item, now, state.today);
+    const status =
+      stage < 3
+        ? t('growsIn', { time: duration(timeToNextStage(item.plantedAt, now)) })
+        : ready
+          ? t('readyToHarvest')
+          : t('harvestedToday');
     showOverlay(overlay, {
       title,
-      lines: affordable ? [] : [t('notEnoughSeeds')],
+      lines: [t(STAGE_NAME[stage] ?? 'stageSeed'), status],
       buttons: [
-        ...(affordable
-          ? [
-              {
-                label: t('growFor', { cost }),
-                primary: true,
-                onClick: () => {
-                  hideOverlay(overlay);
-                  options.grow(index);
-                },
-              },
-            ]
+        ...(ready
+          ? [{ label: t('harvest'), primary: true, onClick: () => actions.harvest() }]
           : []),
-        closeButton,
+        { label: t('digUp'), onClick: () => actions.clear(spot) },
+        close,
       ],
     });
   }
 
-  const resizeObserver = new ResizeObserver(() => draw());
-  resizeObserver.observe(grid);
+  function choosePlant(spot: number): void {
+    showOverlay(overlay, {
+      title: t('plantSomething'),
+      buttons: [
+        ...PLANTS.map((plant) => ({
+          label: t('costSeeds', { name: plantName(plant), cost: PLANT_INFO[plant].cost }),
+          onClick: () => actions.plant(spot, plant),
+        })),
+        { label: t('back'), onClick: () => openSpot(spot) },
+      ],
+    });
+    markUnaffordable(PLANTS.map((plant) => PLANT_INFO[plant].cost));
+  }
+
+  function chooseDecoration(spot: number): void {
+    showOverlay(overlay, {
+      title: t('placeDecoration'),
+      buttons: [
+        ...DECORATIONS.map((decoration) => {
+          const name = t(DECORATION_NAME[decoration]);
+          const owned = state.stock[decoration];
+          return {
+            label:
+              owned > 0
+                ? t('fromChest', { name, count: owned })
+                : t('costSeeds', { name, cost: DECORATION_INFO[decoration].cost }),
+            primary: owned > 0,
+            onClick: () => actions.place(spot, decoration),
+          };
+        }),
+        { label: t('back'), onClick: () => openSpot(spot) },
+      ],
+    });
+    markUnaffordable(
+      DECORATIONS.map((decoration) =>
+        state.stock[decoration] > 0 ? 0 : DECORATION_INFO[decoration].cost,
+      ),
+    );
+  }
+
+  /** Greys out the choices in the open panel that cost more seeds than the player has. */
+  function markUnaffordable(costs: readonly number[]): void {
+    const choices = overlay.querySelectorAll<HTMLButtonElement>('.panel-actions .button');
+    costs.forEach((cost, i) => {
+      const choice = choices[i];
+      if (choice) {
+        choice.disabled = cost > state.seeds;
+      }
+    });
+  }
+
+  function bonusText(score: number): string {
+    const active = [
+      ...(score >= SEED_BONUS_BEAUTY ? [t('bonusSeeds')] : []),
+      ...(score >= POWER_UP_BONUS_BEAUTY ? [t('bonusPowerUp')] : []),
+    ];
+    const next =
+      score < SEED_BONUS_BEAUTY
+        ? t('nextBonus', { beauty: SEED_BONUS_BEAUTY, bonus: t('bonusSeeds') })
+        : score < POWER_UP_BONUS_BEAUTY
+          ? t('nextBonus', { beauty: POWER_UP_BONUS_BEAUTY, bonus: t('bonusPowerUp') })
+          : '';
+    return [...active, next].filter(Boolean).join(' · ');
+  }
+
+  function refreshPanel(): void {
+    const now = Date.now();
+    const score = beauty(state.garden, now);
+    beautyLine.replaceChildren(iconElement('star'), t('beauty', { beauty: score }));
+    const here = visitors(state.garden, now);
+    visitorLine.textContent = here.length
+      ? t('visitorsHere', { list: here.map((visitor) => t(VISITOR_NAME[visitor])).join(', ') })
+      : t('noVisitors');
+    bonusLine.textContent = bonusText(score);
+    const ready = harvestable(state.garden, now, state.today);
+    harvestButton.textContent = ready > 0 ? t('harvestCount', { count: ready }) : t('harvest');
+    harvestButton.disabled = ready === 0;
+    seeds.value.textContent = formatNumber(state.seeds);
+    const nextZone = nextZoneToOpen(state.garden);
+    for (const { zone, element } of zoneButtons) {
+      const info = ZONE_INFO.find((item) => item.id === zone);
+      element.hidden = zone !== nextZone || !info;
+      if (info) {
+        element.replaceChildren(
+          el('strong', {}, [t(ZONE_NAME[zone])]),
+          el('span', {}, [t('openZone', { seeds: info.seeds })]),
+          el('small', {}, [t('zoneStars', { stars: info.stars })]),
+        );
+        element.disabled = state.seeds < info.seeds;
+      }
+    }
+    spotButtons.forEach((spotButton, spot) => {
+      const zone = zoneOfSpot(spot);
+      spotButton.hidden = !state.garden.unlocked.includes(zone);
+      spotButton.setAttribute(
+        'aria-label',
+        t('spotLabel', {
+          zone: t(ZONE_NAME[zone]),
+          item: itemName(state.garden.spots[spot] ?? null),
+        }),
+      );
+    });
+  }
+
+  let width = 0;
+  let height = 0;
+  const ctx = canvas.getContext('2d');
+
+  function resize(): void {
+    width = scene.clientWidth || 320;
+    height = width * SCENE_RATIO;
+    const ratio = window.devicePixelRatio || 1;
+    scene.style.height = `${height}px`;
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
+  }
+
+  function draw(time: number): void {
+    if (!ctx) {
+      return;
+    }
+    const look = theme();
+    const still = reducedMotion();
+    const clock = still ? 0 : time;
+    const now = Date.now();
+    drawScene(ctx, width, height, look, clock, state.garden.unlocked);
+    const size = width * 0.2;
+    state.garden.specials.forEach((special, i) => {
+      const position = HONOUR_POSITIONS[i];
+      if (position) {
+        const sway = still ? 0 : Math.sin(time / 1300 + i) * 0.03;
+        drawPlant(ctx, special, 3, position.x * width, position.y * height, size, look, sway);
+      }
+    });
+    state.garden.spots.forEach((item, spot) => {
+      const position = SPOT_POSITIONS[spot];
+      if (!item || !position) {
+        return;
+      }
+      const x = position.x * width;
+      const base = position.y * height + size * 0.25;
+      if (item.kind === 'plant') {
+        const sway = still ? 0 : Math.sin(time / 1100 + spot * 1.7) * 0.04;
+        drawPlant(ctx, item.plant, growthStage(item.plantedAt, now), x, base, size, look, sway);
+      } else {
+        drawDecoration(ctx, item.decoration, x, base, size, look, clock);
+      }
+    });
+    for (const visitor of visitors(state.garden, now)) {
+      drawVisitor(ctx, visitor, width, height, clock);
+    }
+  }
+
+  function frame(time: number): void {
+    if (!root.isConnected) {
+      return;
+    }
+    draw(time);
+    if (!reducedMotion()) {
+      requestAnimationFrame(frame);
+    }
+  }
+
+  requestAnimationFrame(() => {
+    resize();
+    refreshPanel();
+    requestAnimationFrame(frame);
+  });
+  window.addEventListener('resize', () => {
+    if (root.isConnected) {
+      resize();
+      draw(performance.now());
+    }
+  });
 
   return {
     root,
-    update(nextGarden, nextSeeds) {
-      garden = nextGarden;
-      seeds = nextSeeds;
-      draw();
+    overlay,
+    update(next) {
+      state = next;
+      closePanel();
+      refreshPanel();
+      draw(performance.now());
     },
   };
 }

@@ -7,7 +7,6 @@ import {
   nav,
   overlayHost,
   redrawActive,
-  setActive,
   setRoot,
   show,
   today,
@@ -15,9 +14,9 @@ import {
 } from './app/context';
 import { offerCalendar, showMissions } from './app/dailyFlow';
 import { startGame } from './app/gameFlow';
+import { showGarden } from './app/gardenFlow';
 import { playLevel, showJourney } from './app/levelFlow';
 import { setSoundEnabled } from './audio';
-import { grow, plant, type Purchase } from './core/garden';
 import { nextLevel } from './core/journey';
 import { goldenChestProgress } from './core/rewards';
 import { missionsToCollect, missionsToday } from './core/missions';
@@ -26,7 +25,6 @@ import { getLanguage, type Language, LANGUAGES, setLanguage, t, translate } from
 import { LEVELS } from './levels';
 import type { Settings } from './storage';
 import { applyTheme, type ThemeSetting } from './theme';
-import { createGardenScreen } from './ui/gardenView';
 import { createSettingsScreen, createStartScreen } from './ui/screens';
 
 function showStart(): void {
@@ -58,28 +56,6 @@ function showStart(): void {
       },
     ),
   );
-}
-
-function showGarden(): void {
-  const save = getSave();
-  const screen = createGardenScreen({
-    garden: save.garden,
-    seeds: save.seeds,
-    theme: currentTheme,
-    plant: (index, kind) => applyPurchase(plant(getSave().garden, getSave().seeds, index, kind)),
-    grow: (index) => applyPurchase(grow(getSave().garden, getSave().seeds, index)),
-    back: () => nav.start(),
-  });
-  const applyPurchase = (purchase: Purchase | null) => {
-    if (purchase) {
-      updateSave({ garden: purchase.garden, seeds: purchase.seeds });
-      screen.update(getSave().garden, getSave().seeds);
-    }
-  };
-  show(screen.root);
-  const redraw = () => screen.update(getSave().garden, getSave().seeds);
-  setActive(null, redraw);
-  redraw();
 }
 
 function applySettings(): void {

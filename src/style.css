@@ -1429,3 +1429,84 @@ button {
 .streak-plant svg {
   display: block;
 }
+
+/* Garden scene */
+.garden-stage {
+  position: relative;
+  width: var(--content-width);
+  overflow: hidden;
+  border-radius: 28px;
+  box-shadow: var(--shadow-soft);
+}
+
+.garden-scene {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.spot-button {
+  position: absolute;
+  width: 16%;
+  aspect-ratio: 1;
+  border: 2px dashed transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(-50%, -60%);
+}
+
+.spot-button:hover {
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.spot-button:focus-visible {
+  border-color: var(--accent-dark);
+  outline: none;
+}
+
+.zone-button {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  transform: translate(-50%, -50%);
+}
+
+.zone-button small {
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.garden-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: var(--content-width);
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+.garden-beauty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 900;
+}
+
+.garden-note {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}

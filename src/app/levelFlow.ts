@@ -32,6 +32,7 @@ import {
   vibrate,
 } from './context';
 import { showGameMenu } from './gameFlow';
+import { withGardenBonus } from './gardenFlow';
 
 /** The Garden Journey: the map, a level's cards, playing it, and its result. */
 export function showJourney(): void {
@@ -114,7 +115,7 @@ function showWin(screen: GameScreen, result: LevelState): void {
   const { level } = result;
   const stars = starsFor(result);
   const bigBloom = Boolean(level.bigBloom);
-  const seeds = winReward(stars, bigBloom) + seedsEarned(result.game);
+  const seeds = winReward(stars, bigBloom) + withGardenBonus(seedsEarned(result.game));
   const save = getSave();
   updateSave({ journey: recordStars(save.journey, level.id, stars), seeds: save.seeds + seeds });
   trackMission({ kind: 'levelsWon' });
@@ -146,7 +147,8 @@ function showLoss(screen: GameScreen, current: GameSession, result: LevelState):
   const { level } = result;
   const outOfMoves = result.movesLeft <= 0;
   const tradeIn = mostPlentiful(getSave().inventory);
-  const keepSeeds = () => updateSave({ seeds: getSave().seeds + seedsEarned(result.game) });
+  const keepSeeds = () =>
+    updateSave({ seeds: getSave().seeds + withGardenBonus(seedsEarned(result.game)) });
   const extraMoves =
     outOfMoves && !result.extraMovesUsed && tradeIn
       ? [

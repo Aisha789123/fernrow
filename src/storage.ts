@@ -1,14 +1,23 @@
 import type { DailyResult } from './core/daily';
 import {
-  createGarden,
-  type GardenState,
-  PLANT_KINDS,
+  type GardenState as LegacyGarden,
+  LEGACY_PLANT_KINDS,
+  LEGACY_PLOT_COUNT,
+  LEGACY_STAGES,
   type Plot,
-  PLOT_COUNT,
   SPECIAL_PLANTS,
   type SpecialPlant,
-  STAGES,
 } from './core/garden';
+import {
+  createGarden2,
+  type Garden,
+  isDecoration,
+  migrateLegacyGarden,
+  PLANTS,
+  type PlacedItem,
+  SPOT_COUNT,
+  ZONES,
+} from './core/garden2';
 import { type CalendarState, createCalendar } from './core/calendar';
 import { createJourney, type JourneyProgress } from './core/journey';
 import { createMissionState, type MissionState } from './core/missions';
@@ -45,7 +54,9 @@ export interface SaveData {
   readonly streak: StreakState;
   /** The first finished daily puzzle of the most recent day played. */
   readonly daily: DailyResult | null;
-  readonly garden: GardenState;
+  readonly garden: Garden;
+  /** The day the garden last gave its free power-up. */
+  readonly gardenGift: string | null;
   readonly journey: JourneyProgress;
   readonly inventory: Inventory;
   readonly xp: number;
@@ -64,7 +75,8 @@ export function defaultSave(): SaveData {
     settings: { sound: true, theme: 'light', colorblind: false, language: DEFAULT_LANGUAGE },
     streak: createStreak(),
     daily: null,
-    garden: createGarden(),
+    garden: createGarden2(),
+    gardenGift: null,
     journey: createJourney(),
     inventory: createInventory(),
     xp: 0,
@@ -127,19 +139,59 @@ function parseDaily(value: unknown): DailyResult | null {
 
 function parsePlot(value: unknown): Plot | null {
   const raw = asObject(value);
-  const kind = oneOf<Plot['kind'] | null>(raw.kind, [...PLANT_KINDS, ...SPECIAL_PLANTS], null);
-  const stage = oneOf<Plot['stage'] | null>(raw.stage, STAGES, null);
+  const kind = oneOf<Plot['kind'] | null>(
+    raw.kind,
+    [...LEGACY_PLANT_KINDS, ...SPECIAL_PLANTS],
+    null,
+  );
+  const stage = oneOf<Plot['stage'] | null>(raw.stage, LEGACY_STAGES, null);
   return kind && stage ? { kind, stage } : null;
 }
 
-function parseGarden(value: unknown): GardenState {
-  const raw = asObject(value);
+function parseLegacyGarden(raw: Unknown): LegacyGarden {
   const plots = Array.isArray(raw.plots) ? raw.plots : [];
-  const extras = Array.isArray(raw.extraSpecials) ? raw.extraSpecials : [];
   return {
-    plots: Array.from({ length: PLOT_COUNT }, (_, i) => parsePlot(plots[i])),
-    extraSpecials: extras.filter((item): item is SpecialPlant =>
-      (SPECIAL_PLANTS as readonly unknown[]).includes(item),
+    plots: Array.from({ length: LEGACY_PLOT_COUNT }, (_, i) => parsePlot(plots[i])),
+    extraSpecials: (Array.isArray(raw.extraSpecials) ? raw.extraSpecials : []).filter(
+      (item): item is SpecialPlant => (SPECIAL_PLANTS as readonly unknown[]).includes(item),
+    ),
+  };
+}
+
+function parsePlacedItem(value: unknown): PlacedItem | null {
+  const raw = asObject(value);
+  if (raw.kind === 'decoration' && isDecoration(raw.decoration)) {
+    return { kind: 'decoration', decoration: raw.decoration };
+  }
+  const plant = oneOf(raw.plant, PLANTS, null);
+  if (raw.kind === 'plant' && plant && typeof raw.plantedAt === 'number') {
+    return {
+      kind: 'plant',
+      plant,
+      plantedAt: raw.plantedAt,
+      lastHarvest: dateText(raw.lastHarvest, DATE_PATTERN),
+    };
+  }
+  return null;
+}
+
+/** Reads the garden scene, or moves a version 1 garden (twelve plots) over to it. */
+function parseGarden(value: unknown, now: number): Garden {
+  const raw = asObject(value);
+  if (!Array.isArray(raw.spots)) {
+    return Array.isArray(raw.plots)
+      ? migrateLegacyGarden(parseLegacyGarden(raw), now)
+      : createGarden2();
+  }
+  const spots = raw.spots;
+  const unlocked = ZONES.filter(
+    (zone) => zone === 'frontLawn' || (Array.isArray(raw.unlocked) && raw.unlocked.includes(zone)),
+  );
+  return {
+    unlocked,
+    spots: Array.from({ length: SPOT_COUNT }, (_, i) => parsePlacedItem(spots[i])),
+    specials: SPECIAL_PLANTS.filter(
+      (special) => Array.isArray(raw.specials) && raw.specials.includes(special),
     ),
   };
 }
@@ -228,7 +280,8 @@ function fromRaw(raw: Unknown): SaveData {
     settings: parseSettings(raw.settings, defaults.settings),
     streak: parseStreak(raw.streak, defaults.streak),
     daily: parseDaily(raw.daily),
-    garden: parseGarden(raw.garden),
+    garden: parseGarden(raw.garden, Date.now()),
+    gardenGift: dateText(raw.gardenGift, DATE_PATTERN),
     journey: parseJourney(raw.journey),
     inventory: parseInventory(raw.inventory, defaults.inventory),
     xp: count(raw.xp, 0),
