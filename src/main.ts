@@ -13,13 +13,15 @@ import {
   today,
   updateSave,
 } from './app/context';
+import { offerCalendar, showMissions } from './app/dailyFlow';
 import { startGame } from './app/gameFlow';
 import { playLevel, showJourney } from './app/levelFlow';
 import { setSoundEnabled } from './audio';
 import { grow, plant, type Purchase } from './core/garden';
 import { nextLevel } from './core/journey';
 import { goldenChestProgress } from './core/rewards';
-import { grantWeeklyCan, visibleStreak } from './core/streak';
+import { missionsToCollect, missionsToday } from './core/missions';
+import { grantWeeklyCan, streakPlantStage, visibleStreak } from './core/streak';
 import { getLanguage, type Language, LANGUAGES, setLanguage, t, translate } from './i18n';
 import { LEVELS } from './levels';
 import type { Settings } from './storage';
@@ -30,18 +32,24 @@ import { createSettingsScreen, createStartScreen } from './ui/screens';
 function showStart(): void {
   updateSave({ streak: grantWeeklyCan(getSave().streak, today()) });
   const save = getSave();
+  const missions = missionsToday(save.missions, today());
+  const streak = visibleStreak(save.streak, today());
   show(
     createStartScreen(
       {
         journeyLevel: nextLevel(save.journey, LEVELS.length),
         goldenStars: goldenChestProgress(save.journey),
         chestsWaiting: waitingChests().length,
-        streak: visibleStreak(save.streak, today()),
+        missionsDone: missions.claimed.filter(Boolean).length,
+        missionsToCollect: missionsToCollect(missions, today()),
+        streakPlant: streakPlantStage(streak),
+        streak,
         cans: save.streak.cans,
         dailyDone: save.daily?.date === today(),
       },
       {
         journey: () => nav.journey(),
+        missions: () => showMissions(),
         openChest: () => openNextChest(overlayHost(), () => nav.start()),
         freePlay: () => nav.game({ kind: 'free' }),
         daily: () => nav.game({ kind: 'daily', date: today() }),
@@ -150,6 +158,7 @@ if (root) {
     redrawActive();
   });
   nav.start();
+  offerCalendar(() => nav.start());
 }
 
 // The app version already has every file on the device, so only the website needs a service worker.

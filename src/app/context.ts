@@ -1,4 +1,5 @@
 import { toLocalDateString } from '../core/dates';
+import { type MissionEvent, recordEvent } from '../core/missions';
 import { type PowerUp, usePowerUp } from '../core/powerups';
 import { loadSave, type SaveData, writeSave } from '../storage';
 import { applyTheme, resolveTheme, type Theme } from '../theme';
@@ -104,12 +105,18 @@ export function overlayHost(): HTMLElement {
   return overlay;
 }
 
+/** Moves today's missions forward with something that happened while playing. */
+export function trackMission(event: MissionEvent): void {
+  updateSave({ missions: recordEvent(save.missions, today(), event) });
+}
+
 export const powerUpAccess: PowerUpAccess = {
   inventory: () => save.inventory,
   spend: (kind: PowerUp) => {
     const inventory = usePowerUp(save.inventory, kind);
     if (inventory) {
       updateSave({ inventory });
+      trackMission({ kind: 'powerUps' });
     }
     return inventory !== null;
   },

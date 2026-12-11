@@ -11,7 +11,7 @@
 - [x] V6 – Tuinreis-kaart
 - [x] V7 – Power-ups (tuingereedschap)
 - [x] V8 – Beloningen: kisten, XP en spelerslevel
-- [ ] V9 – Elke dag een reden om te spelen
+- [x] V9 – Elke dag een reden om te spelen
 - [ ] V10 – Tuin 2.0: een echte tuin
 - [ ] V11 – Classic en Zen
 - [ ] V12 – Startscherm en eerste keer spelen
@@ -55,6 +55,10 @@ Er is tuingereedschap (`core/powerups.ts`, met tests): de schep haalt één vakj
 ### V8 – Beloningen: kisten, XP en spelerslevel
 
 Er zijn kisten (`core/rewards.ts`, met tests): een houten kist na elke 3 gewonnen levels, een zilveren kist per Big Bloom-level en een gouden kist per 30 sterren, met een voortgangsbalk voor de gouden kist op het startscherm. Een kist openen schudt, klapt de deksel open en laat de beloningen eruit springen: zaadjes, power-ups en soms een tuindecoratie (bankje, lantaarn, vogelhuisje, fontein, stapstenen, stenen egeltje), volgens vaste tabellen. Spelers krijgen XP voor gewonnen levels en Classic-potjes en stijgen in spelerslevel met titels van Seedling tot Master Gardener; elk niveau omhoog geeft zaadjes en een power-up met een feestelijke melding. Daarnaast is `main.ts` opgesplitst in `src/app/` (context, spel, levels, beloningen), zodat de rest overzichtelijk blijft. Volgende stap: V9, dagelijkse missies en de 7-dagen kalender.
+
+### V9 – Elke dag een reden om te spelen
+
+Er zijn elke dag 3 dagmissies (`core/missions.ts`), gekozen met de datum als seed uit acht soorten (lijnen wissen, combo, bloemen, levels winnen, power-up gebruiken, Classic-score, blokjes neerzetten, dagpuzzel spelen); spelen telt automatisch mee, elke missie geeft zaadjes en XP, en alle drie klaar geeft een dagkist. De 7-dagen kalender (`core/calendar.ts`) verschijnt één keer per dag bij het openen, met oplopende beloningen en een gouden kist op dag 7; een gemiste dag zet hem terug, tenzij een gieter hem redt. De streak heeft nu een plantje dat meegroeit, en het startscherm toont de missie-voortgang met een badge als er iets op te halen is. Alles werkt met lokale datums en is getest rond middernacht, zomer- en wintertijd en maand- en jaargrenzen. Volgende stap: V10, de tuin 2.0.
 
 ## Keuzes
 
@@ -100,6 +104,11 @@ Er zijn kisten (`core/rewards.ts`, met tests): een houten kist na elke 3 gewonne
 - **XP-curve (V8):** niveau 2 kost 100 XP en elk volgend niveau 50 XP meer. Een gewonnen level geeft 40 + 10 per ster (dubbel bij Big Bloom), een Classic-potje 10 + 1 per 100 punten (max 80), een missie 30 (V9).
 - **Feest op het uitslagscherm (V8):** een niveau omhoog en verdiende kisten verschijnen als extra knoppen op het win- of eindscherm ("Level up!", "Open chest"). Na de melding kom je terug op hetzelfde scherm.
 - **Decoraties bewaard voor V10 (V8):** decoraties uit kisten worden opgeslagen en krijgen in V10 een plek in de nieuwe tuin.
+
+- **Missie-voortgang (V9):** tellers (lijnen, bloemen, blokjes, levels, power-ups) tellen op over de hele dag; "combo" en "Classic-score" onthouden de beste waarde van de dag.
+- **Gieter gedeeld (V9):** kalender en streak gebruiken dezelfde gieters. Een gieter redt één gemiste dag; twee gemiste dagen zetten de kalender terug naar dag 1.
+- **Kisten uit kalender en missies tellen niet mee (V9):** de gouden kist van dag 7 en de dagkist zijn cadeaus; ze verlagen het aantal verdiende Tuinreis-kisten niet.
+- **Kalender bij het openen (V9):** de kalender verschijnt automatisch bij de eerste start van de dag, boven het startscherm.
 
 ## Open problemen
 

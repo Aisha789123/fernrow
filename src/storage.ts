@@ -9,7 +9,9 @@ import {
   type SpecialPlant,
   STAGES,
 } from './core/garden';
+import { type CalendarState, createCalendar } from './core/calendar';
 import { createJourney, type JourneyProgress } from './core/journey';
+import { createMissionState, type MissionState } from './core/missions';
 import { createInventory, type Inventory, POWER_UPS } from './core/powerups';
 import {
   type ChestsOpened,
@@ -50,6 +52,8 @@ export interface SaveData {
   readonly chestsOpened: ChestsOpened;
   /** Garden decorations won from chests and not yet placed. */
   readonly decorations: DecorationStock;
+  readonly missions: MissionState;
+  readonly calendar: CalendarState;
 }
 
 export function defaultSave(): SaveData {
@@ -66,6 +70,8 @@ export function defaultSave(): SaveData {
     xp: 0,
     chestsOpened: NO_CHESTS_OPENED,
     decorations: createDecorationStock(),
+    missions: createMissionState(),
+    calendar: createCalendar(),
   };
 }
 
@@ -169,6 +175,29 @@ function parseCounts<K extends string>(value: unknown, keys: readonly K[]): Reco
   return Object.fromEntries(keys.map((key) => [key, count(raw[key], 0)])) as Record<K, number>;
 }
 
+function parseMissions(value: unknown): MissionState {
+  const raw = asObject(value);
+  const date = dateText(raw.date, DATE_PATTERN);
+  if (!date) {
+    return createMissionState();
+  }
+  const list = (entry: unknown) => (Array.isArray(entry) ? entry : []);
+  return {
+    date,
+    progress: [0, 1, 2].map((i) => count(list(raw.progress)[i], 0)),
+    claimed: [0, 1, 2].map((i) => flag(list(raw.claimed)[i], false)),
+    chestClaimed: flag(raw.chestClaimed, false),
+  };
+}
+
+function parseCalendar(value: unknown): CalendarState {
+  const raw = asObject(value);
+  return {
+    day: Math.min(6, count(raw.day, 0)),
+    lastClaim: dateText(raw.lastClaim, DATE_PATTERN),
+  };
+}
+
 function parseSettings(value: unknown, defaults: Settings): Settings {
   const raw = asObject(value);
   return {
@@ -205,6 +234,8 @@ function fromRaw(raw: Unknown): SaveData {
     xp: count(raw.xp, 0),
     chestsOpened: parseCounts(raw.chestsOpened, ['wooden', 'silver', 'golden'] as const),
     decorations: parseCounts(raw.decorations, DECORATIONS),
+    missions: parseMissions(raw.missions),
+    calendar: parseCalendar(raw.calendar),
   };
 }
 

@@ -16,7 +16,7 @@ import {
   showTileIntro,
 } from '../ui/journeyView';
 import { createGameScreen, type GameScreen, hideOverlay, POWER_NAME } from '../ui/screens';
-import { celebrationButtons, grantXp, playMoveSounds } from './celebrations';
+import { celebrationButtons, grantXp, handleMove } from './celebrations';
 import {
   currentTheme,
   getSave,
@@ -27,6 +27,7 @@ import {
   reducedMotion,
   setActive,
   show,
+  trackMission,
   updateSave,
   vibrate,
 } from './context';
@@ -89,7 +90,7 @@ export function playLevel(id: number): void {
     powerUps: powerUpAccess,
     appearance: () => ({ theme: gardenTheme(), patterns: getSave().settings.colorblind }),
     reducedMotion,
-    onMove: playMoveSounds,
+    onMove: handleMove,
     vibrate,
     onOver: () => undefined,
     onLevelEnd: (result) => finishLevel(screen, current, result),
@@ -116,6 +117,7 @@ function showWin(screen: GameScreen, result: LevelState): void {
   const seeds = winReward(stars, bigBloom) + seedsEarned(result.game);
   const save = getSave();
   updateSave({ journey: recordStars(save.journey, level.id, stars), seeds: save.seeds + seeds });
+  trackMission({ kind: 'levelsWon' });
   const xp = xpForLevelWin(stars, bigBloom);
   const gain = grantXp(xp);
   const next = getLevel(level.id + 1);

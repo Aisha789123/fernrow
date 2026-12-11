@@ -68,6 +68,9 @@ export const ICONS = {
   stoneHedgehog: svg(
     '<path d="M4 17c0-5 4-9 9-9 4 0 7 3 7 7v2z" fill="#A49E94" stroke="#6E6860" stroke-width="1.2"/><path d="M6 12l-1-2M9 9.5l-.5-2.5M12.5 8.5V6M16 9l1-2" stroke="#6E6860" stroke-width="1.3" stroke-linecap="round"/><circle cx="18" cy="14" r="1" fill="#3A3530"/><circle cx="20.6" cy="16" r="1" fill="#3A3530"/>',
   ),
+  chest: svg(
+    '<path d="M3 11V8.5A4.5 4.5 0 0 1 7.5 4h9A4.5 4.5 0 0 1 21 8.5V11z" fill="#F5C033" stroke="#A9720C" stroke-width="1.2"/><rect x="3" y="11" width="18" height="9" rx="2" fill="#F5C033" stroke="#A9720C" stroke-width="1.2"/><rect x="10" y="10" width="4" height="4" rx="1" fill="#FFE58A" stroke="#A9720C" stroke-width="1"/>',
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -14,7 +14,7 @@ import { t } from '../i18n';
 import { LEVELS } from '../levels';
 import { showChest, showLevelUp } from '../ui/chestView';
 import type { PanelButton } from '../ui/screens';
-import { getSave, randomSeed, updateSave } from './context';
+import { getSave, randomSeed, trackMission, updateSave } from './context';
 
 const BIG_BLOOM_LEVELS = LEVELS.filter((level) => level.bigBloom).map((level) => level.id);
 
@@ -23,9 +23,12 @@ export function waitingChests(): ChestType[] {
   return chestsWaiting(save.journey, BIG_BLOOM_LEVELS, save.chestsOpened);
 }
 
-/** Opens a chest of the given kind, or the first earned journey chest, and shows what was in it. */
-export function openNextChest(overlay: HTMLElement, done: () => void, type?: ChestType): void {
-  const chest = type ?? waitingChests()[0];
+/**
+ * Opens the first chest earned on the Garden Journey, or a gift chest of the given kind (from the
+ * calendar or the missions), which does not count against the journey's chests.
+ */
+export function openNextChest(overlay: HTMLElement, done: () => void, gift?: ChestType): void {
+  const chest = gift ?? waitingChests()[0];
   if (!chest) {
     done();
     return;
@@ -33,7 +36,7 @@ export function openNextChest(overlay: HTMLElement, done: () => void, type?: Che
   const rewards = openChest(chest, randomSeed());
   const save = getSave();
   const opened =
-    chest === 'daily'
+    gift || chest === 'daily'
       ? save.chestsOpened
       : { ...save.chestsOpened, [chest]: save.chestsOpened[chest] + 1 };
   updateSave({ ...applyRewards(save, rewards), chestsOpened: opened });
@@ -81,18 +84,27 @@ export function celebrationButtons(
   return buttons;
 }
 
-export function playMoveSounds(state: GameState): void {
+/** Plays the sounds of a move and counts it toward today's missions. */
+export function handleMove(state: GameState): void {
   const move = state.lastMove;
   if (!move) {
     return;
   }
+  const lines = lineCount(move.lines);
   if (move.placedCells.length > 0) {
     playPlop();
+    trackMission({ kind: 'pieces', count: 1 });
+  }
+  if (lines > 0) {
+    trackMission({ kind: 'lines', count: lines });
+    trackMission({ kind: 'combo', value: move.combo });
+  }
+  if (move.collected.flowers > 0) {
+    trackMission({ kind: 'flowers', count: move.collected.flowers });
   }
   if (move.perfectClear) {
     playFanfare();
   }
-  const lines = lineCount(move.lines);
   if (lines > 0) {
     playLineChime(lines);
     if (move.combo >= 2) {

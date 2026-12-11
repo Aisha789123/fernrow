@@ -1295,3 +1295,137 @@ button {
 .chest-button {
   min-height: 52px;
 }
+
+/* Missions, calendar and badges */
+.menu-button {
+  position: relative;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #f27ba5;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: var(--content-width);
+  margin: 8px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.mission {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+.mission > .icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.mission-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mission-title {
+  font-weight: 900;
+}
+
+.mission-body .progress {
+  margin: 2px 0;
+}
+
+.mission-reward {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.mission-done {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #173b17;
+  font-weight: 900;
+}
+
+.mission-claimed {
+  opacity: 0.7;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: var(--empty-cell);
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.calendar-big {
+  grid-column: span 2;
+  background: color-mix(in srgb, #f9c846 35%, var(--empty-cell));
+}
+
+.calendar-past {
+  opacity: 0.45;
+}
+
+.calendar-today {
+  background: color-mix(in srgb, var(--accent) 40%, var(--panel));
+  box-shadow: 0 0 0 3px var(--accent-dark);
+}
+
+.calendar-icons {
+  display: flex;
+  gap: 4px;
+}
+
+.calendar-icons > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.streak-plant svg {
+  display: block;
+}

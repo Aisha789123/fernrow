@@ -55,6 +55,13 @@ describe('parseSave', () => {
         steppingStones: 0,
         stoneHedgehog: 0,
       },
+      missions: {
+        date: '2026-12-11',
+        progress: [3, 0, 1],
+        claimed: [false, false, true],
+        chestClaimed: false,
+      },
+      calendar: { day: 4, lastClaim: '2026-12-10' },
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });

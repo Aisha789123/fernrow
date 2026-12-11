@@ -1,6 +1,8 @@
 import type { GoalProgress } from '../core/level';
 import { type Inventory, POWER_UPS, type PowerUp } from '../core/powerups';
 import { formatNumber, streakText, t, type TextKey } from '../i18n';
+import type { StreakPlantStage } from '../core/streak';
+import { streakPlant } from './dailyViews';
 import { goalIcon } from './goalIcons';
 import { ICONS, type IconName } from './icons';
 
@@ -260,6 +262,9 @@ const LEAF_LOGO =
 
 export interface StartScreenData {
   readonly journeyLevel: number;
+  readonly missionsDone: number;
+  readonly missionsToCollect: number;
+  readonly streakPlant: StreakPlantStage;
   readonly goldenStars: number;
   readonly chestsWaiting: number;
   readonly streak: number;
@@ -269,11 +274,20 @@ export interface StartScreenData {
 
 export interface StartScreenActions {
   readonly journey: () => void;
+  readonly missions: () => void;
   readonly openChest: () => void;
   readonly freePlay: () => void;
   readonly daily: () => void;
   readonly garden: () => void;
   readonly settings: () => void;
+}
+
+/** A little dot with a number when something is waiting to be collected. */
+export function withBadge(target: HTMLElement, count: number): HTMLElement {
+  if (count > 0) {
+    target.append(el('span', { class: 'badge', 'aria-hidden': 'true' }, [String(count)]));
+  }
+  return target;
 }
 
 function menuButton(label: string, onClick: () => void, note?: string): HTMLButtonElement {
@@ -296,7 +310,7 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
     el('h1', {}, ['Fernrow']),
     el('p', { class: 'tagline' }, [t('tagline')]),
     el('div', { class: 'streak-card' }, [
-      el('span', {}, [iconElement('flame'), streakText(data.streak)]),
+      el('span', {}, [streakPlant(data.streakPlant), streakText(data.streak)]),
       el('span', {}, [iconElement('wateringCan'), t('wateringCans', { cans: data.cans })]),
     ]),
     el('nav', { class: 'start-menu' }, [
@@ -307,6 +321,14 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
       ),
       menuButton(t('playFree'), actions.freePlay),
       menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
+      withBadge(
+        menuButton(
+          t('dailyMissions'),
+          actions.missions,
+          t('missionsDone', { done: data.missionsDone }),
+        ),
+        data.missionsToCollect,
+      ),
       menuButton(t('garden'), actions.garden),
       ...(data.chestsWaiting > 0
         ? [

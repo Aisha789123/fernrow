@@ -74,3 +74,19 @@ export function visibleStreak(state: StreakState, today: string): number {
   }
   return 0;
 }
+
+export type StreakPlantStage = 'seed' | 'sprout' | 'leaves' | 'bud' | 'bloom';
+
+/** The little plant next to the streak number grows as the streak gets longer. */
+export function streakPlantStage(days: number): StreakPlantStage {
+  if (days >= 14) {
+    return 'bloom';
+  }
+  if (days >= 7) {
+    return 'bud';
+  }
+  if (days >= 3) {
+    return 'leaves';
+  }
+  return days >= 1 ? 'sprout' : 'seed';
+}

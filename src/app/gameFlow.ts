@@ -15,7 +15,7 @@ import {
   showOverlay,
 } from '../ui/screens';
 import { formatShareText, shareText } from '../ui/share';
-import { celebrationButtons, grantXp, playMoveSounds } from './celebrations';
+import { celebrationButtons, grantXp, handleMove } from './celebrations';
 import {
   currentTheme,
   type GameMode,
@@ -26,6 +26,7 @@ import {
   reducedMotion,
   setActive,
   show,
+  trackMission,
   updateSave,
   vibrate,
 } from './context';
@@ -42,7 +43,7 @@ export function startGame(mode: GameMode): void {
     powerUps: mode.kind === 'daily' ? undefined : powerUpAccess,
     appearance: () => ({ theme: currentTheme(), patterns: getSave().settings.colorblind }),
     reducedMotion,
-    onMove: playMoveSounds,
+    onMove: handleMove,
     vibrate,
     onOver: (state) => finishGame(screen, mode, state),
   });
@@ -86,6 +87,9 @@ function finishGame(screen: GameScreen, mode: GameMode, state: GameState): void 
   const earned = seedsEarned(state);
   updateSave({ bestScore: Math.max(previousBest, state.score), seeds: save.seeds + earned });
   const seedsLine = t('seedsGained', { seeds: earned });
+  trackMission(
+    mode.kind === 'free' ? { kind: 'classicScore', score: state.score } : { kind: 'daily' },
+  );
   const xp = xpForClassic(state.score);
   const gain = grantXp(xp);
   if (mode.kind === 'free') {
