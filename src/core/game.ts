@@ -1,4 +1,5 @@
 import {
+  BOARD_SIZE,
   type Board,
   canPlace,
   cellIndex,
@@ -19,6 +20,8 @@ import {
   nextCombo,
   PERFECT_CLEAR_BONUS,
   placementPoints,
+  scoreMilestones,
+  SEEDS_PER_MILESTONE,
   SEEDS_PER_BLOOM,
   SEEDS_PER_LINE,
 } from './scoring';
@@ -81,6 +84,10 @@ export interface MoveSummary {
   readonly combo: number;
   /** A fresh set of three pieces was dealt after this move. */
   readonly newTray: boolean;
+  /** Score milestones passed by this move, each worth a few seeds. */
+  readonly milestones: number;
+  /** In Zen, what was swept off the board because nothing fitted any more. */
+  readonly zenSweep: readonly TileHit[];
 }
 
 export interface GameState {
@@ -105,6 +112,10 @@ export interface GameState {
   /** Lean the dealt pieces toward ones that fit; off for the daily puzzle, which must be equal. */
   readonly smartDealing: boolean;
   readonly tileChances: TileChances;
+  /** Every this many points gives a few seeds; `null` turns it off. */
+  readonly milestoneStep: number | null;
+  /** Zen: no game over; a stuck board is swept clear instead. */
+  readonly zen: boolean;
   readonly rngState: number;
   readonly status: GameStatus;
   readonly lastMove: MoveSummary | null;
@@ -115,6 +126,8 @@ export interface GameOptions {
   readonly pieceLimit?: number | null;
   readonly smartDealing?: boolean;
   readonly tileChances?: TileChances;
+  readonly milestoneStep?: number | null;
+  readonly zen?: boolean;
   /** A board to start from, such as a level layout with stones and ice. */
   readonly start?: { readonly board: Board; readonly tiles: TileGrid };
 }
@@ -185,6 +198,8 @@ export function createGame({
   pieceLimit = null,
   smartDealing = true,
   tileChances = NO_TILE_CHANCES,
+  milestoneStep = null,
+  zen = false,
   start,
 }: GameOptions): GameState {
   const rng = createRng(seed);
@@ -208,6 +223,8 @@ export function createGame({
     pieceLimit,
     smartDealing,
     tileChances,
+    milestoneStep,
+    zen,
     rngState: rng.state,
     status: 'playing',
     lastMove: null,
@@ -265,7 +282,9 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
 
   const bloomedBuds = state.buds.filter((cell) => clear.removed.includes(cell));
   let buds = state.buds.filter((cell) => !clear.removed.includes(cell));
+  const milestones = scoreMilestones(state.score, state.score + points, state.milestoneStep);
   const seedsGained =
+    milestones * SEEDS_PER_MILESTONE +
     lineTotal * SEEDS_PER_LINE +
     bloomedBuds.length * SEEDS_PER_BLOOM +
     clear.collected.goldenSeeds * GOLDEN_SEED_VALUE;
@@ -290,7 +309,7 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
     buds = maybeAddBud(rng, board, buds);
   }
 
-  return withStatus({
+  return sweepIfStuck({
     ...state,
     board,
     tiles,
@@ -319,6 +338,8 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
       seedsGained,
       combo: combo.combo,
       newTray,
+      milestones,
+      zenSweep: [],
     },
   });
 }
@@ -326,6 +347,46 @@ export function placeFromTray(state: GameState, slot: number, row: number, col: 
 /** Three new pieces for the tray, dealt the way this game deals. */
 export function dealFresh(rng: Rng, state: GameState): TrayPiece[] {
   return deal(rng, state.board, TRAY_SIZE, state.smartDealing, state.tileChances);
+}
+
+/**
+ * Zen keeps going forever: when nothing fits, the half of the board with the most blocks is
+ * swept away, and more if needed, so a piece fits again.
+ */
+export function sweepIfStuck(next: GameState): GameState {
+  const checked = withStatus(next);
+  if (!checked.zen || checked.status !== 'stuck') {
+    return checked;
+  }
+  const board = [...checked.board];
+  const tiles = [...checked.tiles];
+  const swept: TileHit[] = [];
+  const lines = [
+    ...Array.from({ length: BOARD_SIZE }, (_, row) => ({ row })),
+    ...Array.from({ length: BOARD_SIZE }, (_, col) => ({ col })),
+  ];
+  const cellsOf = (line: { row?: number; col?: number }) =>
+    Array.from({ length: BOARD_SIZE }, (_, i) =>
+      line.row !== undefined ? cellIndex(line.row, i) : cellIndex(i, line.col ?? 0),
+    );
+  const filled = (cells: number[]) => cells.filter((index) => board[index] !== 0).length;
+  const byFullness = lines.map(cellsOf).sort((a, b) => filled(b) - filled(a));
+  for (const cells of byFullness) {
+    for (const index of cells) {
+      const value = board[index] ?? 0;
+      if (value !== 0) {
+        swept.push({ index, tile: tiles[index]?.kind ?? null, outcome: 'removed', value });
+        board[index] = 0;
+        tiles[index] = null;
+      }
+    }
+    const status = withStatus({ ...checked, board, tiles }).status;
+    if (swept.length >= (BOARD_SIZE * BOARD_SIZE) / 4 && status === 'playing') {
+      break;
+    }
+  }
+  const lastMove = checked.lastMove ? { ...checked.lastMove, zenSweep: swept } : null;
+  return withStatus({ ...checked, board, tiles, lastMove });
 }
 
 /** Ends a game the player no longer wants to continue, for example when stuck. */

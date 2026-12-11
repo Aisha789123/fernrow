@@ -210,6 +210,11 @@ const en = {
   hoursMinutes: '{h}h {m}m',
   minutesOnly: '{m}m',
   spotLabel: '{zone}: {item}',
+  playZen: 'Zen',
+  zenNote: 'No game over, just calm',
+  milestoneReached: '{points}! +{seeds} seeds',
+  zenDone: 'A calm little garden',
+  zenSweep: 'Fresh soil',
 };
 
 export type TextKey = keyof typeof en;
@@ -421,6 +426,11 @@ const nl: Record<TextKey, string> = {
   hoursMinutes: '{h}u {m}m',
   minutesOnly: '{m}m',
   spotLabel: '{zone}: {item}',
+  playZen: 'Zen',
+  zenNote: 'Geen game over, alleen rust',
+  milestoneReached: '{points}! +{seeds} zaadjes',
+  zenDone: 'Een rustig tuintje',
+  zenSweep: 'Verse aarde',
 };
 
 const dictionaries: Record<Language, Record<TextKey, string>> = { nl, en };

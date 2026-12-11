@@ -50,6 +50,7 @@ function showStart(): void {
         missions: () => showMissions(),
         openChest: () => openNextChest(overlayHost(), () => nav.start()),
         freePlay: () => nav.game({ kind: 'free' }),
+        zen: () => nav.game({ kind: 'zen' }),
         daily: () => nav.game({ kind: 'daily', date: today() }),
         garden: () => nav.garden(),
         settings: () => nav.settings(),

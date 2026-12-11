@@ -4,6 +4,8 @@ export const SEEDS_PER_LINE = 1;
 export const SEEDS_PER_BLOOM = 2;
 export const POINTS_PER_BONUS_SEED = 500;
 export const PERFECT_CLEAR_BONUS = 500;
+export const SEEDS_PER_MILESTONE = 5;
+export const CLASSIC_MILESTONE = 1000;
 
 export interface ComboState {
   readonly combo: number;
@@ -55,4 +57,12 @@ export function praiseFor(lines: number, perfectClear: boolean): Praise | null {
     return 'great';
   }
   return lines === 2 ? 'nice' : null;
+}
+
+/** How many multiples of `step` a score passed on its way from `before` to `after`. */
+export function scoreMilestones(before: number, after: number, step: number | null): number {
+  if (!step || after <= before) {
+    return 0;
+  }
+  return Math.floor(after / step) - Math.floor(before / step);
 }

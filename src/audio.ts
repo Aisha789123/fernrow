@@ -118,3 +118,61 @@ export function playChest(): void {
   }
   [783.99, 987.77, 1174.66, 1567.98].forEach((note, i) => bell(ctx, note, i * 0.06, 0.09));
 }
+
+/** Four soft chords, each held for a few seconds, played on gentle sine pads. */
+const MUSIC_CHORDS: readonly (readonly number[])[] = [
+  [261.63, 329.63, 392.0, 493.88],
+  [220.0, 261.63, 329.63, 392.0],
+  [174.61, 220.0, 261.63, 329.63],
+  [196.0, 246.94, 293.66, 392.0],
+];
+const CHORD_SECONDS = 4;
+
+let musicTimer: number | undefined;
+let musicVolume = 0.035;
+
+export function setMusicVolume(volume: number): void {
+  musicVolume = volume;
+}
+
+function playChord(ctx: AudioContext, notes: readonly number[], start: number): void {
+  for (const frequency of notes) {
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.linearRampToValueAtTime(musicVolume / notes.length, start + 1.2);
+    gain.gain.linearRampToValueAtTime(musicVolume / notes.length, start + CHORD_SECONDS - 0.8);
+    gain.gain.linearRampToValueAtTime(0.0001, start + CHORD_SECONDS + 0.6);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(start);
+    oscillator.stop(start + CHORD_SECONDS + 0.7);
+  }
+}
+
+/** Calm background music, generated as it plays; it keeps looping until stopped. */
+export function startMusic(): void {
+  stopMusic();
+  let chord = 0;
+  let next = 0;
+  const schedule = () => {
+    const ctx = audio();
+    if (!ctx || musicVolume <= 0) {
+      return;
+    }
+    next = Math.max(next, ctx.currentTime + 0.1);
+    while (next < ctx.currentTime + CHORD_SECONDS) {
+      playChord(ctx, MUSIC_CHORDS[chord % MUSIC_CHORDS.length] ?? [], next);
+      chord++;
+      next += CHORD_SECONDS;
+    }
+  };
+  schedule();
+  musicTimer = window.setInterval(schedule, 1000);
+}
+
+export function stopMusic(): void {
+  window.clearInterval(musicTimer);
+  musicTimer = undefined;
+}

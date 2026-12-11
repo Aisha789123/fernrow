@@ -17,7 +17,7 @@ import {
   useShovel,
   useSunbeam,
 } from '../core/powerups';
-import { type Praise, praiseFor } from '../core/scoring';
+import { type Praise, praiseFor, SEEDS_PER_MILESTONE } from '../core/scoring';
 import { formatNumber, t, type TextKey } from '../i18n';
 import type { Theme } from '../theme';
 import { DragController } from './input';
@@ -208,10 +208,19 @@ export class GameSession {
     const lines = lineCount(move.lines);
     const praise = praiseFor(lines, move.perfectClear);
     const now = performance.now();
+    const milestone =
+      move.milestones > 0 && next.milestoneStep
+        ? t('milestoneReached', {
+            points: formatNumber(Math.floor(next.score / next.milestoneStep) * next.milestoneStep),
+            seeds: move.milestones * SEEDS_PER_MILESTONE,
+          })
+        : null;
+    const banner =
+      move.zenSweep.length > 0 ? t('zenSweep') : praise ? t(PRAISE_TEXT[praise]) : milestone;
     this.renderer.addMove({
       move,
-      pointsText: move.linePoints > 0 ? `+${formatNumber(move.linePoints)}` : null,
-      praise: praise ? t(PRAISE_TEXT[praise]) : null,
+      pointsText: move.linePoints > 0 && !next.zen ? `+${formatNumber(move.linePoints)}` : null,
+      praise: banner,
       comboText: lines > 0 && move.combo >= 2 ? t('combo', { combo: move.combo }) : null,
       shake: lines >= 3 || move.perfectClear,
       now,

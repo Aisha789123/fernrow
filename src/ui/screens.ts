@@ -65,7 +65,7 @@ export function stat(icon: IconName, label: string): { element: HTMLElement; val
   return { element, value };
 }
 
-export function createGameScreen(mode: 'score' | 'level' = 'score'): GameScreen {
+export function createGameScreen(mode: 'score' | 'level' | 'zen' = 'score'): GameScreen {
   const score = stat('star', t('score'));
   const best = stat('trophy', t('best'));
   const seeds = stat('seed', t('seeds'));
@@ -117,9 +117,11 @@ export function createGameScreen(mode: 'score' | 'level' = 'score'): GameScreen 
       { class: 'hud' },
       mode === 'level'
         ? [moves.element, goalBar, menuButton]
-        : [score.element, best.element, seeds.element, menuButton],
+        : mode === 'zen'
+          ? [seeds.element, menuButton]
+          : [score.element, best.element, seeds.element, menuButton],
     ),
-    comboMeter,
+    ...(mode === 'zen' ? [el('p', { class: 'tagline zen-note' }, [t('zenNote')])] : [comboMeter]),
     boardArea,
     el('div', { class: 'game-actions' }, [
       powerBar,
@@ -274,6 +276,7 @@ export interface StartScreenData {
 
 export interface StartScreenActions {
   readonly journey: () => void;
+  readonly zen: () => void;
   readonly missions: () => void;
   readonly openChest: () => void;
   readonly freePlay: () => void;
@@ -320,6 +323,7 @@ export function createStartScreen(data: StartScreenData, actions: StartScreenAct
         t('levelNumber', { level: data.journeyLevel }),
       ),
       menuButton(t('playFree'), actions.freePlay),
+      menuButton(t('playZen'), actions.zen, t('zenNote')),
       menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
       withBadge(
         menuButton(

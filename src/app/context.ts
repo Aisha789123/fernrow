@@ -8,7 +8,9 @@ import type { GameSession, PowerUpAccess } from '../ui/gameSession';
 /** Shared app state: the save, the active screen and small helpers every flow needs. */
 
 export type GameMode =
-  { readonly kind: 'free' } | { readonly kind: 'daily'; readonly date: string };
+  | { readonly kind: 'free' }
+  | { readonly kind: 'zen' }
+  | { readonly kind: 'daily'; readonly date: string };
 
 /** Moves between screens; `main.ts` fills these in, so flows can reach each other. */
 export interface Navigation {
@@ -36,6 +38,12 @@ let save: SaveData = loadSave();
 let session: GameSession | null = null;
 let redraw: () => void = () => undefined;
 let root: HTMLElement | null = null;
+/** Run when the current screen is replaced, for example to stop its music. */
+let leaveScreen: () => void = () => undefined;
+
+export function onLeave(cleanup: () => void): void {
+  leaveScreen = cleanup;
+}
 
 export function setRoot(element: HTMLElement): void {
   root = element;
@@ -76,6 +84,8 @@ export function vibrate(pattern: number | number[]): void {
 export function show(screen: HTMLElement): void {
   session?.destroy();
   session = null;
+  leaveScreen();
+  leaveScreen = () => undefined;
   redraw = () => undefined;
   applyTheme(currentTheme());
   root?.replaceChildren(screen);

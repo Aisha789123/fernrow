@@ -3,6 +3,8 @@ import { createGame, type GameState, seedsEarned } from '../core/game';
 import { SPECIAL_FOR_MILESTONE } from '../core/garden';
 import { addSpecial } from '../core/garden2';
 import { type XpGain, xpForClassic } from '../core/rewards';
+import { CLASSIC_MILESTONE } from '../core/scoring';
+import { startMusic, stopMusic } from '../audio';
 import { completeDaily } from '../core/streak';
 import { formatNumber, getLanguage, streakText, t } from '../i18n';
 import { plantName } from '../ui/gardenView';
@@ -23,6 +25,7 @@ import {
   type GameMode,
   getSave,
   nav,
+  onLeave,
   powerUpAccess,
   randomSeed,
   reducedMotion,
@@ -36,10 +39,14 @@ import {
 /** Classic and the Daily Puzzle: one endless board, a score and a result screen. */
 export function startGame(mode: GameMode): void {
   const save = getSave();
-  const screen = createGameScreen();
+  const screen = createGameScreen(mode.kind === 'zen' ? 'zen' : 'score');
   show(screen.root);
+  if (mode.kind === 'zen') {
+    startMusic();
+    onLeave(stopMusic);
+  }
   const current = new GameSession(screen, {
-    state: mode.kind === 'daily' ? createDailyGame(mode.date) : createGame({ seed: randomSeed() }),
+    state: createModeGame(mode),
     bestScore: save.bestScore,
     savedSeeds: save.seeds,
     powerUps: mode.kind === 'daily' ? undefined : powerUpAccess,
@@ -51,6 +58,24 @@ export function startGame(mode: GameMode): void {
   });
   setActive(current, () => current.requestRender());
   screen.menuButton.addEventListener('click', () => showGameMenu(screen, current));
+}
+
+/** Classic sprinkles a few special tiles into its pieces and rewards every 1,000 points. */
+const CLASSIC_TILES = { flower: 0.05, goldenSeed: 0.04, bee: 0 };
+
+function createModeGame(mode: GameMode): GameState {
+  switch (mode.kind) {
+    case 'daily':
+      return createDailyGame(mode.date);
+    case 'zen':
+      return createGame({ seed: randomSeed(), zen: true });
+    case 'free':
+      return createGame({
+        seed: randomSeed(),
+        tileChances: CLASSIC_TILES,
+        milestoneStep: CLASSIC_MILESTONE,
+      });
+  }
 }
 
 export function showGameMenu(screen: GameScreen, current: GameSession): void {
@@ -85,20 +110,48 @@ interface ClassicResult {
 function finishGame(screen: GameScreen, mode: GameMode, state: GameState): void {
   const save = getSave();
   const previousBest = save.bestScore;
-  const isNewBest = state.score > previousBest && state.score > 0;
+  const counts = mode.kind !== 'zen';
+  const isNewBest = counts && state.score > previousBest && state.score > 0;
   const earned = withGardenBonus(seedsEarned(state));
-  updateSave({ bestScore: Math.max(previousBest, state.score), seeds: save.seeds + earned });
+  updateSave({
+    bestScore: counts ? Math.max(previousBest, state.score) : previousBest,
+    seeds: save.seeds + earned,
+  });
   const seedsLine = t('seedsGained', { seeds: earned });
-  trackMission(
-    mode.kind === 'free' ? { kind: 'classicScore', score: state.score } : { kind: 'daily' },
-  );
+  if (mode.kind !== 'zen') {
+    trackMission(
+      mode.kind === 'free' ? { kind: 'classicScore', score: state.score } : { kind: 'daily' },
+    );
+  }
   const xp = xpForClassic(state.score);
   const gain = grantXp(xp);
-  if (mode.kind === 'free') {
+  if (mode.kind === 'zen') {
+    showZenResult(screen, seedsLine, xp, gain, false);
+  } else if (mode.kind === 'free') {
     showClassicResult(screen, mode, { state, previousBest, isNewBest, seedsLine, xp, gain }, false);
   } else {
     showDailyResult(screen, mode.date, state, [seedsLine, t('xpGained', { xp })], gain);
   }
+}
+
+function showZenResult(
+  screen: GameScreen,
+  seedsLine: string,
+  xp: number,
+  gain: XpGain,
+  levelUpSeen: boolean,
+): void {
+  showOverlay(screen.overlay, {
+    title: t('zenDone'),
+    lines: [seedsLine, t('xpGained', { xp })],
+    buttons: [
+      ...celebrationButtons(screen.overlay, gain, levelUpSeen, false, (seen) =>
+        showZenResult(screen, seedsLine, xp, gain, seen),
+      ),
+      { label: t('playAgain'), primary: true, big: true, onClick: () => nav.game({ kind: 'zen' }) },
+      { label: t('toMenu'), onClick: () => nav.start() },
+    ],
+  });
 }
 
 function bestScoreLine(result: ClassicResult): string | null {

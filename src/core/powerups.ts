@@ -113,6 +113,8 @@ function removeCells(state: GameState, cells: readonly number[]): GameState {
       seedsGained: seeds,
       combo: state.combo,
       newTray: false,
+      milestones: 0,
+      zenSweep: [],
     },
   });
 }

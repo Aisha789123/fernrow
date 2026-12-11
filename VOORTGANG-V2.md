@@ -13,7 +13,7 @@
 - [x] V8 – Beloningen: kisten, XP en spelerslevel
 - [x] V9 – Elke dag een reden om te spelen
 - [x] V10 – Tuin 2.0: een echte tuin
-- [ ] V11 – Classic en Zen
+- [x] V11 – Classic en Zen
 - [ ] V12 – Startscherm en eerste keer spelen
 - [ ] V13 – Prestaties en statistieken
 - [ ] V14 – Afronden
@@ -63,6 +63,10 @@ Er zijn elke dag 3 dagmissies (`core/missions.ts`), gekozen met de datum als see
 ### V10 – Tuin 2.0: een echte tuin
 
 De tuin is nu een getekende scène (`core/garden2.ts`, `ui/gardenArt.ts`, `ui/gardenView.ts`) met lucht, hek, gras, een pad en vier zones (Front Lawn, Flower Beds, Pond, Greenhouse) die één voor één opengaan met zaadjes of gratis bij genoeg sterren. Op 20 plekjes zet je planten (varen, tulp, zonnebloem, lavendel, roos, klein boompje) of decoraties (uit kisten of gekocht); planten groeien in echte tijd na 1, 8 en 24 uur en zijn volgroeid één keer per dag te oogsten. Planten, decoraties en streak-planten (op een ereplek) geven schoonheid; die lokt vlinders, vogeltjes, een egel en een kikker bij de vijver, en geeft +10% zaadjes uit elk spel (vanaf 30) en elke dag een gratis power-up bij het oogsten (vanaf 60). Planten wiegen, water glinstert en bezoekers bewegen (niet bij reduced motion); een tuin uit versie 1 wordt met al zijn planten overgezet. Volgende stap: V11, Classic en Zen.
+
+### V11 – Classic en Zen
+
+Classic heeft nu de combo-meter, af en toe een bloem of gouden zaadje in de blokjes, en bij elke 1.000 punten een kleine beloning (+5 zaadjes met een banner). Zen is een nieuwe modus zonder game over: past er niets meer, dan wordt het bord zacht leeggeveegd (eerst de volste rijen en kolommen, tot minstens een kwart van het bord leeg is en er weer iets past), zonder score in beeld en met rustige, zelf opgewekte achtergrondmuziek (zachte akkoorden via de Web Audio API). Beide staan in tests (`tests/modes.test.ts`, `scoreMilestones`). Volgende stap: V12, het nieuwe startscherm en de eerste keer spelen.
 
 ## Keuzes
 
@@ -118,6 +122,10 @@ De tuin is nu een getekende scène (`core/garden2.ts`, `ui/gardenArt.ts`, `ui/ga
 - **Zones (V10):** Flower Beds 120 zaadjes of 15 sterren, Pond 300 of 40, Greenhouse 600 of 85. Ze gaan in vaste volgorde open.
 - **Bonus "power-up bij de start van elk level" anders ingevuld (V10):** dat zou bij elke nieuwe poging een power-up geven en het spel te makkelijk maken. In plaats daarvan geeft een tuin met schoonheid 60+ één keer per dag een gratis power-up bij het oogsten.
 - **Decoraties (V10):** decoraties uit kisten zijn gratis te plaatsen; zonder voorraad kun je ze kopen met zaadjes. Opbergen geeft ze terug aan je voorraad; een uitgegraven plant is weg.
+
+- **Zen telt niet voor de beste score (V11):** in Zen wordt geen score getoond en de beste score verandert niet; je krijgt wel zaadjes en XP als je stopt. Zen telt niet voor de Classic-missie.
+- **Muziek al in V11 (V11):** de achtergrondmuziek is gebouwd voor Zen en stopt als je het scherm verlaat; in V14 wordt hij algemeen, met een eigen instelling.
+- **Classic-tegels (V11):** 5% kans op een bloem en 4% op een gouden zaadje per blokje; geen bijen, zodat Classic rustig blijft.
 
 ## Open problemen
 

@@ -186,6 +186,7 @@ export class EffectLayer {
         duration: 1000,
       });
     }
+    move.zenSweep.forEach((hit, i) => this.addHit(hit, now + 300 + (i % 8) * 25, reducedMotion));
     if (input.praise) {
       this.effects.push({
         kind: 'banner',

@@ -6,6 +6,7 @@ import {
   nextCombo,
   placementPoints,
   praiseFor,
+  scoreMilestones,
 } from '../src/core/scoring';
 
 describe('placementPoints', () => {
@@ -110,5 +111,17 @@ describe('praiseFor', () => {
   it('puts an empty board above everything', () => {
     expect(praiseFor(1, true)).toBe('perfect');
     expect(praiseFor(4, true)).toBe('perfect');
+  });
+});
+
+describe('scoreMilestones', () => {
+  it('counts the multiples passed', () => {
+    expect(scoreMilestones(950, 1010, 1000)).toBe(1);
+    expect(scoreMilestones(900, 3100, 1000)).toBe(3);
+    expect(scoreMilestones(1000, 1500, 1000)).toBe(0);
+  });
+
+  it('is off without a step', () => {
+    expect(scoreMilestones(0, 5000, null)).toBe(0);
   });
 });
