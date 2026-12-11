@@ -15,8 +15,14 @@ import {
   showLevelWon,
   showTileIntro,
 } from '../ui/journeyView';
-import { createGameScreen, type GameScreen, hideOverlay, POWER_NAME } from '../ui/screens';
-import { celebrationButtons, grantXp, handleMove } from './celebrations';
+import {
+  createGameScreen,
+  type GameScreen,
+  hideOverlay,
+  type PanelButton,
+  POWER_NAME,
+} from '../ui/screens';
+import { celebrationButtons, grantXp, handleMove, openNextChest } from './celebrations';
 import {
   currentTheme,
   getSave,
@@ -72,7 +78,7 @@ export function openLevel(overlay: HTMLElement, id: number): void {
   startCard();
 }
 
-export function playLevel(id: number): void {
+export function playLevel(id: number, tutorial = false): void {
   const level = getLevel(id);
   if (!level) {
     return;
@@ -82,6 +88,7 @@ export function playLevel(id: number): void {
   const gardenTheme = () => themeForGarden(currentTheme(), level.garden);
   applyTheme(gardenTheme());
   const levelState = startLevel(level, randomSeed());
+  const hand = tutorial ? tutorialHand(screen.boardArea) : null;
   const save = getSave();
   const current = new GameSession(screen, {
     state: levelState.game,
@@ -91,7 +98,13 @@ export function playLevel(id: number): void {
     powerUps: powerUpAccess,
     appearance: () => ({ theme: gardenTheme(), patterns: getSave().settings.colorblind }),
     reducedMotion,
-    onMove: handleMove,
+    onMove: (state) => {
+      handleMove(state);
+      if (hand?.isConnected && state.lastMove?.placedCells.length) {
+        hand.remove();
+        updateSave({ tutorialDone: true });
+      }
+    },
     vibrate,
     onOver: () => undefined,
     onLevelEnd: (result) => finishLevel(screen, current, result),
@@ -102,6 +115,18 @@ export function playLevel(id: number): void {
   });
   screen.menuButton.addEventListener('click', () => showGameMenu(screen, current));
 }
+
+/** An animated hand that drags from the tray to the board until the first piece is placed. */
+function tutorialHand(boardArea: HTMLElement): HTMLElement {
+  const hand = document.createElement('div');
+  hand.className = 'tutorial';
+  hand.innerHTML = `<span class="tutorial-hand" aria-hidden="true">${HAND_ICON}</span><p class="tutorial-hint">${t('tutorialHint')}</p>`;
+  boardArea.append(hand);
+  return hand;
+}
+
+const HAND_ICON =
+  '<svg viewBox="0 0 48 48" width="56" height="56"><path d="M18 26V9a4 4 0 0 1 8 0v12l3-1a4 4 0 0 1 4 1l1 1 3-1a4 4 0 0 1 5 3v7c0 7-5 13-12 13h-3c-4 0-7-2-9-5l-6-9a4 4 0 0 1 6-5z" fill="#FFE3C7" stroke="#8C5A32" stroke-width="2.4" stroke-linejoin="round"/></svg>';
 
 function finishLevel(screen: GameScreen, current: GameSession, result: LevelState): void {
   if (result.result === 'won') {
@@ -131,9 +156,12 @@ function showWin(screen: GameScreen, result: LevelState): void {
         seeds,
         xp,
         animate,
-        extraButtons: celebrationButtons(screen.overlay, gain, levelUpSeen, true, (seen) =>
-          render(seen, false),
-        ),
+        extraButtons: [
+          ...welcomeGift(screen.overlay, () => render(levelUpSeen, false)),
+          ...celebrationButtons(screen.overlay, gain, levelUpSeen, true, (seen) =>
+            render(seen, false),
+          ),
+        ],
         reducedMotion: reducedMotion(),
         playStar,
       },
@@ -141,6 +169,23 @@ function showWin(screen: GameScreen, result: LevelState): void {
       () => nav.journey(),
     );
   render(false, true);
+}
+
+/** A wooden chest as a welcome, once, after the very first level is won. */
+function welcomeGift(overlay: HTMLElement, again: () => void): PanelButton[] {
+  if (getSave().welcomeGiftOpened) {
+    return [];
+  }
+  return [
+    {
+      label: t('welcomeGift'),
+      primary: true,
+      onClick: () => {
+        updateSave({ welcomeGiftOpened: true });
+        openNextChest(overlay, again, 'wooden');
+      },
+    },
+  ];
 }
 
 function showLoss(screen: GameScreen, current: GameSession, result: LevelState): void {

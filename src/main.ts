@@ -18,45 +18,69 @@ import { showGarden } from './app/gardenFlow';
 import { playLevel, showJourney } from './app/levelFlow';
 import { setSoundEnabled } from './audio';
 import { nextLevel } from './core/journey';
-import { goldenChestProgress } from './core/rewards';
+import { harvestable } from './core/garden2';
+import { goldenChestProgress, levelForXp, titleFor, xpForLevel } from './core/rewards';
 import { missionsToCollect, missionsToday } from './core/missions';
 import { grantWeeklyCan, streakPlantStage, visibleStreak } from './core/streak';
 import { getLanguage, type Language, LANGUAGES, setLanguage, t, translate } from './i18n';
 import { LEVELS } from './levels';
 import type { Settings } from './storage';
 import { applyTheme, type ThemeSetting } from './theme';
-import { createSettingsScreen, createStartScreen } from './ui/screens';
+import { createSettingsScreen } from './ui/screens';
+import { createStartScreen } from './ui/startScreen';
+
+let calendarOffered = false;
 
 function showStart(): void {
   updateSave({ streak: grantWeeklyCan(getSave().streak, today()) });
   const save = getSave();
-  const missions = missionsToday(save.missions, today());
-  const streak = visibleStreak(save.streak, today());
+  const date = today();
+  const missions = missionsToday(save.missions, date);
+  const streak = visibleStreak(save.streak, date);
+  const level = levelForXp(save.xp);
   show(
     createStartScreen(
       {
         journeyLevel: nextLevel(save.journey, LEVELS.length),
+        playerLevel: level,
+        playerTitle: titleFor(level),
+        xpInLevel: save.xp - xpForLevel(level),
+        xpForNext: xpForLevel(level + 1) - xpForLevel(level),
+        seeds: save.seeds,
+        streak,
+        streakPlant: streakPlantStage(streak),
+        cans: save.streak.cans,
+        dailyDone: save.daily?.date === date,
+        missionsDone: missions.claimed.filter(Boolean).length,
+        missionsToCollect: missionsToCollect(missions, date),
+        harvestReady: harvestable(save.garden, Date.now(), date),
         goldenStars: goldenChestProgress(save.journey),
         chestsWaiting: waitingChests().length,
-        missionsDone: missions.claimed.filter(Boolean).length,
-        missionsToCollect: missionsToCollect(missions, today()),
-        streakPlant: streakPlantStage(streak),
-        streak,
-        cans: save.streak.cans,
-        dailyDone: save.daily?.date === today(),
+        garden: save.garden,
+        theme: currentTheme(),
       },
       {
         journey: () => nav.journey(),
-        missions: () => showMissions(),
-        openChest: () => openNextChest(overlayHost(), () => nav.start()),
         freePlay: () => nav.game({ kind: 'free' }),
         zen: () => nav.game({ kind: 'zen' }),
         daily: () => nav.game({ kind: 'daily', date: today() }),
+        missions: () => showMissions(),
         garden: () => nav.garden(),
+        openChest: () => openNextChest(overlayHost(), () => nav.start()),
         settings: () => nav.settings(),
       },
     ),
   );
+  if (!calendarOffered && save.tutorialDone) {
+    calendarOffered = true;
+    offerCalendar(() => nav.start());
+  }
+}
+
+/** New players start straight in level 1 with a hand that shows how to drag. */
+function isNewPlayer(): boolean {
+  const save = getSave();
+  return !save.tutorialDone && Object.keys(save.journey.stars).length === 0 && save.bestScore === 0;
 }
 
 function applySettings(): void {
@@ -134,8 +158,12 @@ if (root) {
     applyTheme(currentTheme());
     redrawActive();
   });
-  nav.start();
-  offerCalendar(() => nav.start());
+  if (isNewPlayer()) {
+    playLevel(1, true);
+  } else {
+    updateSave({ tutorialDone: true });
+    nav.start();
+  }
 }
 
 // The app version already has every file on the device, so only the website needs a service worker.

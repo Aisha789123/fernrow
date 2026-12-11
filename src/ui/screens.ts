@@ -1,8 +1,6 @@
 import type { GoalProgress } from '../core/level';
 import { type Inventory, POWER_UPS, type PowerUp } from '../core/powerups';
-import { formatNumber, streakText, t, type TextKey } from '../i18n';
-import type { StreakPlantStage } from '../core/streak';
-import { streakPlant } from './dailyViews';
+import { formatNumber, t, type TextKey } from '../i18n';
 import { goalIcon } from './goalIcons';
 import { ICONS, type IconName } from './icons';
 
@@ -257,98 +255,6 @@ export function showOverlay(overlay: HTMLElement, content: PanelContent): void {
 export function hideOverlay(overlay: HTMLElement): void {
   overlay.hidden = true;
   overlay.replaceChildren();
-}
-
-const LEAF_LOGO =
-  '<svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="11" fill="var(--accent)"/><path d="M32 48C20 44 18 30 32 16C46 30 44 44 32 48Z" fill="var(--background)"/><path d="M32 46V24" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/></svg>';
-
-export interface StartScreenData {
-  readonly journeyLevel: number;
-  readonly missionsDone: number;
-  readonly missionsToCollect: number;
-  readonly streakPlant: StreakPlantStage;
-  readonly goldenStars: number;
-  readonly chestsWaiting: number;
-  readonly streak: number;
-  readonly cans: number;
-  readonly dailyDone: boolean;
-}
-
-export interface StartScreenActions {
-  readonly journey: () => void;
-  readonly zen: () => void;
-  readonly missions: () => void;
-  readonly openChest: () => void;
-  readonly freePlay: () => void;
-  readonly daily: () => void;
-  readonly garden: () => void;
-  readonly settings: () => void;
-}
-
-/** A little dot with a number when something is waiting to be collected. */
-export function withBadge(target: HTMLElement, count: number): HTMLElement {
-  if (count > 0) {
-    target.append(el('span', { class: 'badge', 'aria-hidden': 'true' }, [String(count)]));
-  }
-  return target;
-}
-
-function menuButton(label: string, onClick: () => void, note?: string): HTMLButtonElement {
-  const element = button(label, onClick, 'button menu-button');
-  if (note) {
-    element.append(el('span', { class: 'menu-button-note' }, [note]));
-  }
-  return element;
-}
-
-export function createStartScreen(data: StartScreenData, actions: StartScreenActions): HTMLElement {
-  const logo = el('div', { class: 'logo' });
-  logo.innerHTML = LEAF_LOGO;
-  const settingsButton = button('', actions.settings, 'icon-button corner-button');
-  settingsButton.setAttribute('aria-label', t('settings'));
-  settingsButton.innerHTML = ICONS.settings;
-  return el('main', { class: 'screen start-screen' }, [
-    settingsButton,
-    logo,
-    el('h1', {}, ['Fernrow']),
-    el('p', { class: 'tagline' }, [t('tagline')]),
-    el('div', { class: 'streak-card' }, [
-      el('span', {}, [streakPlant(data.streakPlant), streakText(data.streak)]),
-      el('span', {}, [iconElement('wateringCan'), t('wateringCans', { cans: data.cans })]),
-    ]),
-    el('nav', { class: 'start-menu' }, [
-      menuButton(
-        t('gardenJourney'),
-        actions.journey,
-        t('levelNumber', { level: data.journeyLevel }),
-      ),
-      menuButton(t('playFree'), actions.freePlay),
-      menuButton(t('playZen'), actions.zen, t('zenNote')),
-      menuButton(t('daily'), actions.daily, data.dailyDone ? t('dailyDone') : undefined),
-      withBadge(
-        menuButton(
-          t('dailyMissions'),
-          actions.missions,
-          t('missionsDone', { done: data.missionsDone }),
-        ),
-        data.missionsToCollect,
-      ),
-      menuButton(t('garden'), actions.garden),
-      ...(data.chestsWaiting > 0
-        ? [
-            button(
-              t('openChestCount', { count: data.chestsWaiting }),
-              actions.openChest,
-              'button button-primary chest-button',
-            ),
-          ]
-        : []),
-    ]),
-    el('div', { class: 'golden-bar' }, [
-      el('span', {}, [t('goldenChestBar', { stars: data.goldenStars })]),
-      progressBar(data.goldenStars, 30, t('chestGolden')),
-    ]),
-  ]);
 }
 
 export interface SettingOption {

@@ -14,7 +14,7 @@
 - [x] V9 – Elke dag een reden om te spelen
 - [x] V10 – Tuin 2.0: een echte tuin
 - [x] V11 – Classic en Zen
-- [ ] V12 – Startscherm en eerste keer spelen
+- [x] V12 – Startscherm en eerste keer spelen
 - [ ] V13 – Prestaties en statistieken
 - [ ] V14 – Afronden
 
@@ -67,6 +67,10 @@ De tuin is nu een getekende scène (`core/garden2.ts`, `ui/gardenArt.ts`, `ui/ga
 ### V11 – Classic en Zen
 
 Classic heeft nu de combo-meter, af en toe een bloem of gouden zaadje in de blokjes, en bij elke 1.000 punten een kleine beloning (+5 zaadjes met een banner). Zen is een nieuwe modus zonder game over: past er niets meer, dan wordt het bord zacht leeggeveegd (eerst de volste rijen en kolommen, tot minstens een kwart van het bord leeg is en er weer iets past), zonder score in beeld en met rustige, zelf opgewekte achtergrondmuziek (zachte akkoorden via de Web Audio API). Beide staan in tests (`tests/modes.test.ts`, `scoreMilestones`). Volgende stap: V12, het nieuwe startscherm en de eerste keer spelen.
+
+### V12 – Startscherm en eerste keer spelen
+
+Het startscherm is opnieuw gebouwd (`ui/startScreen.ts`): bovenaan je spelerslevel met titel en XP-balk, je zaadjes en de instellingen, daaronder de streak met plantje, een grote knop "Level N ▶" voor de Tuinreis, kaarten voor Classic, Zen, Daily Puzzle (met vinkje als gedaan) en Daily Missions (met voortgang), een voorbeeld van je eigen tuin en de balk naar de gouden kist. Badges tonen wanneer er iets te halen is (missies, oogst, kisten). Nieuwe spelers starten meteen in level 1 met een bewegend handje dat laat zien hoe je sleept, krijgen na level 1 een welkomstkist, en zien de dagkalender pas daarna; in de browser is het spel binnen een seconde speelbaar. Volgende stap: V13, prestaties en statistieken.
 
 ## Keuzes
 
@@ -126,6 +130,10 @@ Classic heeft nu de combo-meter, af en toe een bloem of gouden zaadje in de blok
 - **Zen telt niet voor de beste score (V11):** in Zen wordt geen score getoond en de beste score verandert niet; je krijgt wel zaadjes en XP als je stopt. Zen telt niet voor de Classic-missie.
 - **Muziek al in V11 (V11):** de achtergrondmuziek is gebouwd voor Zen en stopt als je het scherm verlaat; in V14 wordt hij algemeen, met een eigen instelling.
 - **Classic-tegels (V11):** 5% kans op een bloem en 4% op een gouden zaadje per blokje; geen bijen, zodat Classic rustig blijft.
+
+- **Wie is een nieuwe speler (V12):** alleen wie nog geen level heeft gewonnen én geen beste score heeft, begint met de uitleg in level 1. Spelers uit versie 1 komen gewoon op het startscherm.
+- **Kalender na de uitleg (V12):** bij de allereerste start komt eerst het spel, en de dagkalender pas als je daarna op het startscherm komt.
+- **Welkomstkist (V12):** een houten kist, eenmalig, als knop op het winscherm van het eerste gewonnen level; hij telt niet mee voor de Tuinreis-kisten.
 
 ## Open problemen
 

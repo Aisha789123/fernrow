@@ -215,6 +215,10 @@ const en = {
   milestoneReached: '{points}! +{seeds} seeds',
   zenDone: 'A calm little garden',
   zenSweep: 'Fresh soil',
+  classicNote: 'Endless, chase your best',
+  dailyNote: 'The same for everyone',
+  tutorialHint: 'Drag a piece onto the board',
+  welcomeGift: 'Open your welcome gift',
 };
 
 export type TextKey = keyof typeof en;
@@ -431,6 +435,10 @@ const nl: Record<TextKey, string> = {
   milestoneReached: '{points}! +{seeds} zaadjes',
   zenDone: 'Een rustig tuintje',
   zenSweep: 'Verse aarde',
+  classicNote: 'Eindeloos, jaag je record na',
+  dailyNote: 'Voor iedereen hetzelfde',
+  tutorialHint: 'Sleep een blokje naar het raster',
+  welcomeGift: 'Open je welkomstcadeau',
 };
 
 const dictionaries: Record<Language, Record<TextKey, string>> = { nl, en };

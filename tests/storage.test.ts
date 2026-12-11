@@ -72,6 +72,8 @@ describe('parseSave', () => {
         chestClaimed: false,
       },
       calendar: { day: 4, lastClaim: '2026-12-10' },
+      tutorialDone: true,
+      welcomeGiftOpened: true,
     };
     expect(parseSave(JSON.stringify(save))).toEqual(save);
   });

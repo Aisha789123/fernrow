@@ -1514,3 +1514,249 @@ button {
 .zen-note {
   margin-bottom: 10px;
 }
+
+/* Start screen (version 2) */
+.start-screen {
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.start-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: var(--content-width);
+}
+
+.player {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+.player-badge {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe58a, #f5c033 60%, #c98a12);
+  color: #5a3d00;
+  font-weight: 900;
+}
+
+.player-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+
+.player-title {
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: 900;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-info .progress {
+  height: 8px;
+  margin: 0;
+}
+
+.start-pill {
+  flex: 0 0 auto;
+}
+
+.start-title {
+  margin: 4px 0 0;
+  font-size: 2.6rem;
+}
+
+.journey-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--content-width);
+  min-height: 84px;
+  border-radius: 26px;
+}
+
+.journey-label {
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+
+.journey-level {
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: var(--content-width);
+}
+
+.mode-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 96px;
+  padding: 14px;
+  border: none;
+  border-radius: 22px;
+  background: var(--button);
+  box-shadow:
+    0 4px 0 var(--grid-line),
+    var(--shadow-soft);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 80ms ease-out;
+}
+
+.mode-card:active {
+  transform: translateY(3px);
+}
+
+.mode-card:focus-visible,
+.garden-card:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 3px;
+}
+
+.mode-card svg {
+  width: 28px;
+  height: 28px;
+}
+
+.mode-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.mode-note {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.garden-card {
+  position: relative;
+  width: var(--content-width);
+  padding: 0;
+  overflow: visible;
+  border: none;
+  border-radius: 22px;
+  background: transparent;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+
+.garden-preview {
+  display: block;
+  width: 100%;
+  height: 120px;
+  border-radius: 22px;
+}
+
+.garden-card-label {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 900;
+  box-shadow: var(--shadow-soft);
+}
+
+.chest-button {
+  position: relative;
+  width: var(--content-width);
+}
+
+.badge {
+  z-index: 2;
+}
+
+/* First game: a hand that drags from the tray to the board. */
+.board-area {
+  position: relative;
+}
+
+.tutorial {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tutorial-hand {
+  position: absolute;
+  left: 18%;
+  top: 82%;
+  animation: tutorial-drag 2.2s ease-in-out infinite;
+}
+
+.tutorial-hint {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--panel);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+  transform: translateX(-50%);
+}
+
+@keyframes tutorial-drag {
+  0%,
+  10% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.92);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translate(90px, -260px) scale(0.92);
+  }
+
+  85%,
+  100% {
+    opacity: 0;
+    transform: translate(90px, -260px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-hand {
+    animation: none;
+    opacity: 1;
+  }
+
+  .mode-card {
+    transition: none;
+  }
+}

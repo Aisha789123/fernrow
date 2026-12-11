@@ -65,6 +65,9 @@ export interface SaveData {
   readonly decorations: DecorationStock;
   readonly missions: MissionState;
   readonly calendar: CalendarState;
+  /** The first game with the dragging hand has been played. */
+  readonly tutorialDone: boolean;
+  readonly welcomeGiftOpened: boolean;
 }
 
 export function defaultSave(): SaveData {
@@ -84,6 +87,8 @@ export function defaultSave(): SaveData {
     decorations: createDecorationStock(),
     missions: createMissionState(),
     calendar: createCalendar(),
+    tutorialDone: false,
+    welcomeGiftOpened: false,
   };
 }
 
@@ -289,6 +294,8 @@ function fromRaw(raw: Unknown): SaveData {
     decorations: parseCounts(raw.decorations, DECORATIONS),
     missions: parseMissions(raw.missions),
     calendar: parseCalendar(raw.calendar),
+    tutorialDone: flag(raw.tutorialDone, false),
+    welcomeGiftOpened: flag(raw.welcomeGiftOpened, false),
   };
 }
 
